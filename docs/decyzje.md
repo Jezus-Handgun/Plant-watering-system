@@ -324,7 +324,7 @@ Teraz karta „Automat” pokazuje, **co automat zrobi i kiedy**, w kolejności 
 | wyczerpany limit | Limit 5/5 wyczerpany — odnowi się o 06:40 |
 | w pozostałych przypadkach | Następny pomiar o 12:05 — podleje, jeśli będzie sucho |
 
-Pod spodem: „Ostatni cykl: 12:04, sonda: sucho”. Karta gleby pokazuje już tylko odczyt na żywo.
+Karta gleby pokazuje już tylko odczyt na żywo. Linię „Ostatni cykl: 12:04, sonda: sucho” pod planem usunięto po przeglądzie panelu (2026-11-30) — powtarzała odczyt sondy z karty obok; `/api/status` nadal zwraca `ostatni_cykl` (diagnostyka przez API). Stan automatu (Włączony/Wyłączony) jest plakietką w kolorze, jak „Połączono z Pi”: zielona = włączony, szara = wyłączony.
 
 - `/api/status` zwraca `przerwa_pozostalo_s` i `limit_odnowi_sie_za_s` jako **czasy względne** (sekundy od teraz, z zegara monotonicznego automatu). Panel dodaje je do zegara Pi (decyzja 39), więc przeskok czasu systemowego po synchronizacji NTP nie psuje wyliczeń.
 - Odnowienie limitu: z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało `limit − 1` — działa też po obniżeniu limitu w ustawieniach.
