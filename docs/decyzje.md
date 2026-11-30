@@ -306,3 +306,27 @@ Pod „Pompka: stoi / pracuje” był napis z ostatniej akcji („Podlewanie 3 s
 - przycisk „Podlej” jest wyłączony, gdy pompka pracuje, więc błąd „Pompka już pracuje” praktycznie nie występuje.
 
 - **Alternatywa:** zostawić pole tylko na błędy — odrzucona przez właściciela (prostszy panel). Koszt: inny błąd serwera przy kliknięciu nie jest widoczny w panelu, tylko w konsoli przeglądarki (F12).
+
+### 44. Panel pokazuje plan automatu zamiast opisu ostatniego cyklu
+
+Wcześniej (decyzja 42) pod odczytem sondy na żywo był stały opis ostatniej decyzji automatu, np. „Ostatni cykl automatu: Sucho, ale trwa przerwa na wsiąknięcie wody.” Wady zgłoszone przez właściciela (2026-11-30):
+- opis mógł przeczyć odczytowi nad nim (na żywo MOKRO, a w opisie „sucho” sprzed nawet 60 s),
+- brak czasu: kiedy był cykl, do kiedy przerwa, kiedy odnowi się limit,
+- „Automat właśnie podlał” wisiał do następnego cyklu,
+- informacja o automacie stała w karcie o glebie.
+
+Teraz karta „Automat” pokazuje, **co automat zrobi i kiedy**, w kolejności warunków z `Automat.decyduj()`:
+
+| Stan | Tekst |
+|---|---|
+| automat wyłączony | Tylko pomiary — automat nie podlewa |
+| trwa przerwa | Przerwa na wsiąkanie do 12:15 (jeszcze 9 min) |
+| wyczerpany limit | Limit 5/5 wyczerpany — odnowi się o 06:40 |
+| w pozostałych przypadkach | Następny pomiar o 12:05 — podleje, jeśli będzie sucho |
+
+Pod spodem: „Ostatni cykl: 12:04, sonda: sucho”. Karta gleby pokazuje już tylko odczyt na żywo.
+
+- `/api/status` zwraca `przerwa_pozostalo_s` i `limit_odnowi_sie_za_s` jako **czasy względne** (sekundy od teraz, z zegara monotonicznego automatu). Panel dodaje je do zegara Pi (decyzja 39), więc przeskok czasu systemowego po synchronizacji NTP nie psuje wyliczeń.
+- Odnowienie limitu: z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało `limit − 1` — działa też po obniżeniu limitu w ustawieniach.
+- **Alternatywa:** dopisać tylko godzinę cyklu do starego opisu i przenieść go do karty „Automat” — odrzucona: nadal nie mówi, kiedy automat podleje.
+- **Współbieżność:** kolejkę podlań automatu czyta i czyści wątek automatu oraz wątki żądań `/api/status` (kilka paneli naraz). Bez blokady dwa wątki mogły jednocześnie usunąć „najstarsze” podlanie — drugi usuwał wtedy świeże i limit dobowy przepuszczał dodatkowe podlanie. Metody `Automat` korzystające z kolejki działają pod blokadą `threading.RLock` (wielokrotnego wejścia, bo `decyduj()` woła `podlania_w_dobie()`).

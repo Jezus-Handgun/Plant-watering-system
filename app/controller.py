@@ -33,26 +33,45 @@ class Automat:
         # Start liczy się jak podlanie — po restarcie (np. pętla awarii usługi) najpierw przerwa.
         self._ostatnie_podlanie = zegar()
         self._podlania = deque(sorted(podlania))  # czasy podlań automatu z ostatnich 24 h
+        # Kolejkę czyta i czyści wątek automatu oraz wątki żądań HTTP (/api/status).
+        # Bez blokady dwa wątki mogłyby naraz usunąć „najstarsze” — czyli o jedno podlanie
+        # za dużo, a limit dobowy przepuściłby dodatkowe podlanie. RLock: decyduj() woła
+        # podlania_w_dobie() z już wziętą blokadą.
+        self._blokada = threading.RLock()
 
     def podlania_w_dobie(self) -> int:
-        teraz = self._zegar()
-        while self._podlania and teraz - self._podlania[0] >= DOBA_S:
-            self._podlania.popleft()
-        return len(self._podlania)
+        with self._blokada:
+            teraz = self._zegar()
+            while self._podlania and teraz - self._podlania[0] >= DOBA_S:
+                self._podlania.popleft()
+            return len(self._podlania)
 
     def decyduj(self, sucho: bool) -> Decyzja:
         """Decyzja PODLANO od razu się zapisuje (przed włączeniem pompki): nieudana próba
         też liczy się do przerwy i limitu, więc awaria nie powoduje ponawiania co krok."""
         if not sucho:
             return Decyzja.MOKRO
-        teraz = self._zegar()
-        if teraz - self._ostatnie_podlanie < self.przerwa_s:
-            return Decyzja.PRZERWA
-        if self.podlania_w_dobie() >= self.limit_dobowy:
-            return Decyzja.LIMIT
-        self._ostatnie_podlanie = teraz
-        self._podlania.append(teraz)
-        return Decyzja.PODLANO
+        with self._blokada:
+            teraz = self._zegar()
+            if teraz - self._ostatnie_podlanie < self.przerwa_s:
+                return Decyzja.PRZERWA
+            if self.podlania_w_dobie() >= self.limit_dobowy:
+                return Decyzja.LIMIT
+            self._ostatnie_podlanie = teraz
+            self._podlania.append(teraz)
+            return Decyzja.PODLANO
+
+    def przerwa_pozostalo_s(self) -> float:
+        """Ile sekund jeszcze trwa przerwa na wsiąkanie (0 = przerwa minęła)."""
+        return max(0.0, self._ostatnie_podlanie + self.przerwa_s - self._zegar())
+
+    def limit_odnowi_sie_za_s(self) -> float | None:
+        """Za ile sekund limit dobowy pozwoli znów podlać; None = limit nie jest wyczerpany."""
+        with self._blokada:
+            if self.podlania_w_dobie() < self.limit_dobowy:
+                return None
+            # Z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało limit − 1.
+            return self._podlania[-self.limit_dobowy] + DOBA_S - self._zegar()
 
     def po_podlaniu_recznym(self) -> None:
         # Ręczne podlanie nie wlicza się do limitu automatu, ale woda musi wsiąknąć.
@@ -68,7 +87,8 @@ class Sterownik:
         self._blokada_pompki = threading.Lock()  # jedno podlewanie naraz (automat albo ręczne)
         self._koniec = threading.Event()
         self._watek = None
-        self.ostatnia_decyzja = None
+        self.ostatni_cykl = None  # {"czas", "sucho", "decyzja"} — dla panelu
+        self.nastepny_cykl = None  # czas ścienny następnego kroku (None = wątek nie działa)
 
         # Podlania automatu z ostatniej doby (z bazy, więc restart nie zeruje limitu).
         # Baza ma czas ścienny, automat monotoniczny — przeliczamy przez „wiek” podlania.
@@ -91,7 +111,7 @@ class Sterownik:
             decyzja = Decyzja.WYLACZONY
         else:
             decyzja = self.automat.decyduj(sucho)
-        self.ostatnia_decyzja = decyzja
+        self.ostatni_cykl = {"czas": time.time(), "sucho": sucho, "decyzja": decyzja}
         log.info("Pomiar: %s, decyzja: %s", "sucho" if sucho else "mokro", decyzja)
         if decyzja is Decyzja.PODLANO:
             # Ręczne podlewanie właśnie trwa → pomijamy (i tak ustawiło przerwę automatu).
@@ -112,6 +132,7 @@ class Sterownik:
             except Exception:
                 # Pompka jest już wyłączona przez finally w Pompka.podlej().
                 log.exception("Błąd w kroku automatu")
+            self.nastepny_cykl = time.time() + odstep_s
             self._koniec.wait(odstep_s)
 
     # --- podlewanie ---
@@ -165,7 +186,11 @@ class Sterownik:
             "pomiar": {"sucho": self.sonda.jest_sucho(), "czas": time.time()},
             "pompka_pracuje": self.pompka.pracuje,
             "automat_wlaczony": self.ustawienia["automat_wlaczony"],
-            "ostatnia_decyzja": self.ostatnia_decyzja,
+            "ostatni_cykl": self.ostatni_cykl,
+            "nastepny_cykl": self.nastepny_cykl,
+            # Czasy względne (s): panel dodaje je do zegara Pi, więc nie zależą od zegara laptopa.
+            "przerwa_pozostalo_s": self.automat.przerwa_pozostalo_s(),
+            "limit_odnowi_sie_za_s": self.automat.limit_odnowi_sie_za_s(),
             "ostatnie_podlanie": self.baza.ostatnie_podlanie(),
             "podlania_automatu_24h": self.automat.podlania_w_dobie(),
             "limit_dobowy": self.ustawienia["limit_dobowy"],
