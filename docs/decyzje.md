@@ -296,3 +296,13 @@ Rozwiązanie: `/api/status` czyta sondę **przy każdym zapytaniu** (decyzja wi�
 
 - **Alternatywa:** zapisywać pomiar co 2 s — odrzucona: ok. 43 tys. wierszy na dobę w bazie na karcie SD, a decyzji automatu i tak nie trzeba podejmować częściej niż co minutę (przerwa 15 min).
 - Pod stanem sondy panel podpisuje opis jako „Ostatni cykl automatu”, bo decyzja może pochodzić z pomiaru sprzed kilkudziesięciu sekund.
+
+### 43. Panel bez komunikatów przy podlewaniu ręcznym
+
+Pod „Pompka: stoi / pracuje” był napis z ostatniej akcji („Podlewanie 3 s…”, „Pompka zatrzymana.”) albo z błędu. Zgłoszone przy teście (2026-11-30): po skończonym podlewaniu napis dalej brzmiał „Podlewanie 1 s…”, więc przeczył stanowi pompki. Napis usunięto razem z komunikatami błędów:
+
+- stan pompki pokazuje „Pompka: …” odczytywane z `/api/status` co 2 s, czyli zawsze aktualne,
+- brak połączenia z Pi pokazuje plakietka w nagłówku panelu,
+- przycisk „Podlej” jest wyłączony, gdy pompka pracuje, więc błąd „Pompka już pracuje” praktycznie nie występuje.
+
+- **Alternatywa:** zostawić pole tylko na błędy — odrzucona przez właściciela (prostszy panel). Koszt: inny błąd serwera przy kliknięciu nie jest widoczny w panelu, tylko w konsoli przeglądarki (F12).

@@ -12,14 +12,14 @@
         <div>
           <p class="eyebrow">Automatyczne podlewanie</p>
           <h1>Panel sterowania</h1>
-          <p class="sub">Stan gleby, ręczne podlewanie i historia — Raspberry Pi 4</p>
+          <p class="sub">Stan wilgotności gleby, ręczne podlewanie i historia — Raspberry Pi 4</p>
         </div>
         <div class="status-pill" id="polaczenie" role="status">Łączenie…</div>
       </header>
 
       <section class="grid">
         <article class="card">
-          <h2>Stan gleby</h2>
+          <h2>Stan wilgotności gleby</h2>
           <p class="gleba" id="gleba" data-stan="brak">—</p>
           <p class="muted" id="czasPomiaru">Brak pomiaru</p>
           <p class="decyzja" id="decyzja"></p>
@@ -35,7 +35,6 @@
           </form>
           <button type="button" class="danger" id="przyciskStop">Zatrzymaj pompkę</button>
           <p class="pompka" id="pompka" data-pracuje="false">Pompka: stoi</p>
-          <p class="note" id="notaPodlej" role="status" aria-live="polite"></p>
         </article>
 
         <article class="card">
@@ -43,6 +42,9 @@
           <p class="state" id="automat">—</p>
           <p class="muted" id="limit"></p>
           <p class="muted" id="ostatniePodlanie"></p>
+          <p class="muted" id="czasPodlewania"></p>
+          <p class="muted" id="przerwa"></p>
+          <p class="muted" id="limitDobowy"></p>
         </article>
       </section>
 

@@ -169,6 +169,8 @@ class Sterownik:
             "ostatnie_podlanie": self.baza.ostatnie_podlanie(),
             "podlania_automatu_24h": self.automat.podlania_w_dobie(),
             "limit_dobowy": self.ustawienia["limit_dobowy"],
+            "czas_podlewania_s": self.ustawienia["czas_podlewania_s"],
+            "przerwa_min": self.ustawienia["przerwa_min"],
         }
 
     def zamknij(self) -> None:

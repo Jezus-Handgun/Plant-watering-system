@@ -92,6 +92,9 @@ async function odswiezStatus() {
   $("ostatniePodlanie").textContent = p
     ? `Ostatnie podlanie: ${czas(p.czas)} (${ZRODLO[p.zrodlo]})`
     : "Jeszcze nie podlewano.";
+  $("czasPodlewania").textContent = `Czas podlewania: ${s.czas_podlewania_s} s`;
+  $("przerwa").textContent = `Przerwa na wsiąkanie: ${s.przerwa_min} min`;
+  $("limitDobowy").textContent = `Limit podlań na dobę: ${s.limit_dobowy}`;
 
   // Nowe podlanie albo koniec pracy pompki → odśwież historię i tabelę.
   const noweId = p ? p.id : null;
@@ -107,23 +110,14 @@ async function odswiezStatus() {
 $("formPodlej").addEventListener("submit", async (e) => {
   e.preventDefault();
   const sekundy = Number($("sekundy").value);
-  try {
-    await api("/api/water", { method: "POST", body: JSON.stringify({ sekundy }) });
-    nota("notaPodlej", `Podlewanie ${sekundy} s…`);
-    await odswiezStatus();
-  } catch (err) {
-    nota("notaPodlej", err.message, true);
-  }
+  // Bez komunikatów w panelu: stan pokazuje „Pompka: …”, błędy trafiają do konsoli przeglądarki.
+  await api("/api/water", { method: "POST", body: JSON.stringify({ sekundy }) });
+  await odswiezStatus();
 });
 
 $("przyciskStop").addEventListener("click", async () => {
-  try {
-    await api("/api/stop", { method: "POST" });
-    nota("notaPodlej", "Pompka zatrzymana.");
-    await odswiezStatus();
-  } catch (err) {
-    nota("notaPodlej", err.message, true);
-  }
+  await api("/api/stop", { method: "POST" });
+  await odswiezStatus();
 });
 
 // --- ustawienia ---
@@ -231,8 +225,8 @@ function rysujWykres(pomiary, podlania) {
   const suche = pomiary.filter((p) => p.sucho).length;
   const auto = podlania.filter((p) => p.zrodlo === "automat").length;
   $("podsumowanie").textContent = pomiary.length
-    ? `Pomiarów: ${pomiary.length}, w tym sucho: ${Math.round((100 * suche) / pomiary.length)}%. ` +
-      `Podlania: ${auto} automatycznie, ${podlania.length - auto} ręcznie.`
+    ? `Pomiary: ${pomiary.length}, w tym sucho: ${Math.round((100 * suche) / pomiary.length)}%\n` +
+      `Podlania: ${podlania.length}, w tym automatycznie: ${auto}, ręcznie: ${podlania.length - auto}`
     : "Brak pomiarów w ostatnich 24 h.";
 }
 

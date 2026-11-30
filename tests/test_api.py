@@ -51,6 +51,7 @@ def test_status(klient, sterownik):
     assert dane["pompka_pracuje"] is False
     assert abs(dane["czas_serwera"] - time.time()) < 5
     assert dane["ostatnia_decyzja"] == "przerwa"
+    assert (dane["czas_podlewania_s"], dane["przerwa_min"], dane["limit_dobowy"]) == (3, 15, 5)
 
 
 def test_status_czyta_sonde_na_zywo_bez_kroku_automatu(klient):
