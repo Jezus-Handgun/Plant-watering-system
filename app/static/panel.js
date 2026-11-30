@@ -7,13 +7,6 @@ const DOBA_S = 24 * 3600;
 const MAKS_LUKA_S = 5 * 60; // dłuższa przerwa między pomiarami = aplikacja nie działała
 const SVG = "http://www.w3.org/2000/svg";
 
-const OPIS_DECYZJI = {
-  "mokro": "Gleba wilgotna — automat nie podlewa.",
-  "przerwa": "Sucho, ale trwa przerwa na wsiąknięcie wody.",
-  "limit": "Sucho, ale wyczerpany dobowy limit automatu.",
-  "podlano": "Automat właśnie podlał roślinę.",
-  "automat wyłączony": "Automat wyłączony — tylko pomiary.",
-};
 const ZRODLO = { automat: "automat", reczne: "ręczne" };
 
 // --- komunikacja z API ---
@@ -71,13 +64,11 @@ async function odswiezStatus() {
   const s = await api("/api/status");
   przesuniecie = Date.now() / 1000 - s.czas_serwera;
 
-  // Odczyt sondy na żywo (co 2 s); decyzja automatu pochodzi z jego ostatniego cyklu (co minutę).
+  // Odczyt sondy na żywo (co 2 s); automat mierzy osobno, raz na minutę (karta „Automat”).
   const gleba = $("gleba");
   gleba.textContent = s.pomiar.sucho ? "SUCHO" : "MOKRO";
   gleba.dataset.stan = s.pomiar.sucho ? "sucho" : "mokro";
   $("czasPomiaru").textContent = `Odczyt na żywo, ${godzina(s.pomiar.czas)}`;
-  const opis = OPIS_DECYZJI[s.ostatnia_decyzja];
-  $("decyzja").textContent = opis ? `Ostatni cykl automatu: ${opis}` : "";
 
   const pompka = $("pompka");
   pompka.dataset.pracuje = s.pompka_pracuje;
@@ -85,6 +76,11 @@ async function odswiezStatus() {
   $("przyciskPodlej").disabled = s.pompka_pracuje;
 
   $("automat").textContent = s.automat_wlaczony ? "Włączony" : "Wyłączony";
+  $("plan").textContent = planAutomatu(s);
+  const c = s.ostatni_cykl;
+  $("ostatniCykl").textContent = c
+    ? `Ostatni cykl: ${godzina(c.czas)}, sonda: ${c.sucho ? "sucho" : "mokro"}`
+    : "Ostatni cykl: jeszcze nie było";
   $("limit").textContent =
     `Podlania automatu w ciągu 24 h: ${s.podlania_automatu_24h} z ${s.limit_dobowy}`;
 
@@ -92,6 +88,9 @@ async function odswiezStatus() {
   $("ostatniePodlanie").textContent = p
     ? `Ostatnie podlanie: ${czas(p.czas)} (${ZRODLO[p.zrodlo]})`
     : "Jeszcze nie podlewano.";
+  $("czasPodlewania").textContent = `Czas podlewania: ${s.czas_podlewania_s} s`;
+  $("przerwa").textContent = `Przerwa na wsiąkanie: ${s.przerwa_min} min`;
+  $("limitDobowy").textContent = `Limit podlań na dobę: ${s.limit_dobowy}`;
 
   // Nowe podlanie albo koniec pracy pompki → odśwież historię i tabelę.
   const noweId = p ? p.id : null;
@@ -102,28 +101,34 @@ async function odswiezStatus() {
   pompkaPracowala = s.pompka_pracuje;
 }
 
+// Co automat zrobi i kiedy — w tej samej kolejności, w jakiej Automat.decyduj() sprawdza warunki.
+function planAutomatu(s) {
+  if (!s.automat_wlaczony) return "Tylko pomiary — automat nie podlewa";
+  if (s.przerwa_pozostalo_s > 0) {
+    const koniec = godzina(teraz() + s.przerwa_pozostalo_s);
+    return `Przerwa na wsiąkanie do ${koniec} (jeszcze ${Math.ceil(s.przerwa_pozostalo_s / 60)} min)`;
+  }
+  if (s.limit_odnowi_sie_za_s !== null) {
+    const kiedy = godzina(teraz() + s.limit_odnowi_sie_za_s);
+    return `Limit ${s.podlania_automatu_24h}/${s.limit_dobowy} wyczerpany — odnowi się o ${kiedy}`;
+  }
+  const kiedy = s.nastepny_cykl ? ` o ${godzina(s.nastepny_cykl)}` : "";
+  return `Następny pomiar${kiedy} — podleje, jeśli będzie sucho`;
+}
+
 // --- podlewanie ręczne ---
 
 $("formPodlej").addEventListener("submit", async (e) => {
   e.preventDefault();
   const sekundy = Number($("sekundy").value);
-  try {
-    await api("/api/water", { method: "POST", body: JSON.stringify({ sekundy }) });
-    nota("notaPodlej", `Podlewanie ${sekundy} s…`);
-    await odswiezStatus();
-  } catch (err) {
-    nota("notaPodlej", err.message, true);
-  }
+  // Bez komunikatów w panelu: stan pokazuje „Pompka: …”, błędy trafiają do konsoli przeglądarki.
+  await api("/api/water", { method: "POST", body: JSON.stringify({ sekundy }) });
+  await odswiezStatus();
 });
 
 $("przyciskStop").addEventListener("click", async () => {
-  try {
-    await api("/api/stop", { method: "POST" });
-    nota("notaPodlej", "Pompka zatrzymana.");
-    await odswiezStatus();
-  } catch (err) {
-    nota("notaPodlej", err.message, true);
-  }
+  await api("/api/stop", { method: "POST" });
+  await odswiezStatus();
 });
 
 // --- ustawienia ---
@@ -231,8 +236,8 @@ function rysujWykres(pomiary, podlania) {
   const suche = pomiary.filter((p) => p.sucho).length;
   const auto = podlania.filter((p) => p.zrodlo === "automat").length;
   $("podsumowanie").textContent = pomiary.length
-    ? `Pomiarów: ${pomiary.length}, w tym sucho: ${Math.round((100 * suche) / pomiary.length)}%. ` +
-      `Podlania: ${auto} automatycznie, ${podlania.length - auto} ręcznie.`
+    ? `Pomiary: ${pomiary.length}, w tym sucho: ${Math.round((100 * suche) / pomiary.length)}%\n` +
+      `Podlania: ${podlania.length}, w tym automatycznie: ${auto}, ręcznie: ${podlania.length - auto}`
     : "Brak pomiarów w ostatnich 24 h.";
 }
 

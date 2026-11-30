@@ -3,7 +3,8 @@
 :root {
   --bg-1: #0b2025;
   --bg-2: #132a2f;
-  --accent: #ffb347;   /* pomarańczowy: akcje, sucho, podlanie automatu */
+  --accent: #ffb347;   /* pomarańczowy: akcje, sucho */
+  --violet: #c9a0ff;   /* podlanie automatu — inny kolor niż „sucho” na wykresie */
   --accent-2: #5fe1b0; /* zielony: mokro, połączenie OK */
   --blue: #7cc4ff;     /* podlanie ręczne */
   --danger: #ff7777;
@@ -84,7 +85,7 @@ h2 { margin: 0 0 12px; font-size: 1.2rem; }
 .gleba { font-family: var(--mono); font-size: 2.4rem; font-weight: 600; margin: 4px 0 6px; }
 .gleba[data-stan="sucho"] { color: var(--accent); }
 .gleba[data-stan="mokro"] { color: var(--accent-2); }
-.decyzja { margin: 8px 0 0; }
+.plan { margin: 0 0 8px; }
 .state { font-family: var(--mono); font-size: 1.1rem; margin: 0 0 10px; }
 
 .podlej { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 0; }
@@ -148,14 +149,15 @@ input {
 #wykres .siatka { stroke: rgba(255, 255, 255, 0.08); }
 #wykres .sucho { fill: var(--accent); }
 #wykres .mokro { fill: var(--accent-2); }
-#wykres .auto { stroke: var(--accent); fill: var(--accent); }
+#wykres .auto { stroke: var(--violet); fill: var(--violet); }
 #wykres .reczne { stroke: var(--blue); fill: var(--blue); }
 
+#podsumowanie { white-space: pre-line; } /* pomiary i podlania w osobnych liniach */
 .legenda { color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .lg { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: -8px; }
 .lg-sucho { background: var(--accent); }
 .lg-mokro { background: var(--accent-2); }
-.lg-auto { background: var(--accent); width: 4px; height: 14px; }
+.lg-auto { background: var(--violet); width: 4px; height: 14px; }
 .lg-reczne { background: var(--blue); width: 4px; height: 14px; }
 
 .table-scroll { overflow-x: auto; margin: 16px 0 0; }

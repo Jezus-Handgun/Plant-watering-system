@@ -63,6 +63,26 @@ def test_limit_dobowy_i_odnowienie_po_dobie(automat, zegar):
     assert automat.decyduj(sucho=True) is Decyzja.PODLANO
 
 
+def test_ile_zostalo_przerwy(automat, zegar):
+    zegar.t = 100
+    assert automat.przerwa_pozostalo_s() == PRZERWA - 100
+    zegar.t = PRZERWA + 5
+    assert automat.przerwa_pozostalo_s() == 0
+
+
+def test_kiedy_odnowi_sie_limit(automat, zegar):
+    assert automat.limit_odnowi_sie_za_s() is None
+    for _ in range(2):  # podlania w chwilach PRZERWA i 2·PRZERWA, limit = 2
+        zegar.t += PRZERWA
+        automat.decyduj(sucho=True)
+    assert automat.limit_odnowi_sie_za_s() == PRZERWA + DOBA_S - zegar.t
+    automat.limit_dobowy = 1  # obniżony w ustawieniach: muszą wypaść oba podlania
+    assert automat.limit_odnowi_sie_za_s() == 2 * PRZERWA + DOBA_S - zegar.t
+    zegar.t = PRZERWA + DOBA_S  # pierwsze wypada z okna 24 h
+    automat.limit_dobowy = 2
+    assert automat.limit_odnowi_sie_za_s() is None
+
+
 def test_podlanie_reczne_wymusza_przerwe_ale_nie_zuzywa_limitu(automat, zegar):
     zegar.t = 10 * PRZERWA
     automat.po_podlaniu_recznym()
