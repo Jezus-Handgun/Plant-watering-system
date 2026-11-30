@@ -86,7 +86,9 @@ h2 { margin: 0 0 12px; font-size: 1.2rem; }
 .gleba[data-stan="sucho"] { color: var(--accent); }
 .gleba[data-stan="mokro"] { color: var(--accent-2); }
 .plan { margin: 0 0 8px; }
-.state { font-family: var(--mono); font-size: 1.1rem; margin: 0 0 10px; }
+/* plakietka stanu automatu w jednej linii z nagłówkiem karty */
+.z-plakietka { display: flex; align-items: center; gap: 12px; }
+.z-plakietka .status-pill { padding: 4px 12px; font-weight: normal; }
 
 .podlej { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 0; }
 .podlej input { width: 5em; }

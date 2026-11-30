@@ -75,9 +75,9 @@ async function odswiezStatus() {
   pompka.textContent = s.pompka_pracuje ? "Pompka: pracuje" : "Pompka: stoi";
   $("przyciskPodlej").disabled = s.pompka_pracuje;
 
-  const automat = $("automat");
-  automat.textContent = s.automat_wlaczony ? "● Włączony" : "○ Wyłączony";
-  automat.className = "status-pill" + (s.automat_wlaczony ? " ok" : "");
+  $("automat").className = "status-pill" + (s.automat_wlaczony ? " ok" : "");
+  $("automatZnak").textContent = s.automat_wlaczony ? "●" : "○"; // ukryty przed czytnikiem ekranu
+  $("automatStan").textContent = s.automat_wlaczony ? "Włączony" : "Wyłączony";
   $("plan").textContent = planAutomatu(s);
   $("limit").textContent =
     `Podlania automatu w ciągu 24 h: ${s.podlania_automatu_24h} z ${s.limit_dobowy}`;
