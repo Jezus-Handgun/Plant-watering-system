@@ -75,12 +75,10 @@ async function odswiezStatus() {
   pompka.textContent = s.pompka_pracuje ? "Pompka: pracuje" : "Pompka: stoi";
   $("przyciskPodlej").disabled = s.pompka_pracuje;
 
-  $("automat").textContent = s.automat_wlaczony ? "Włączony" : "Wyłączony";
+  const automat = $("automat");
+  automat.textContent = s.automat_wlaczony ? "● Włączony" : "○ Wyłączony";
+  automat.className = "status-pill" + (s.automat_wlaczony ? " ok" : "");
   $("plan").textContent = planAutomatu(s);
-  const c = s.ostatni_cykl;
-  $("ostatniCykl").textContent = c
-    ? `Ostatni cykl: ${godzina(c.czas)}, sonda: ${c.sucho ? "sucho" : "mokro"}`
-    : "Ostatni cykl: jeszcze nie było";
   $("limit").textContent =
     `Podlania automatu w ciągu 24 h: ${s.podlania_automatu_24h} z ${s.limit_dobowy}`;
 
@@ -233,11 +231,10 @@ function rysujWykres(pomiary, podlania) {
 
   svg.parentElement.scrollLeft = svg.parentElement.scrollWidth; // telefon: najnowsze godziny widoczne
 
-  const suche = pomiary.filter((p) => p.sucho).length;
   const auto = podlania.filter((p) => p.zrodlo === "automat").length;
   $("podsumowanie").textContent = pomiary.length
-    ? `Pomiary: ${pomiary.length}, w tym sucho: ${Math.round((100 * suche) / pomiary.length)}%\n` +
-      `Podlania: ${podlania.length}, w tym automatycznie: ${auto}, ręcznie: ${podlania.length - auto}`
+    ? `Pomiary: ${pomiary.length}\n` +
+      `Podlania: ${podlania.length}, automatyczne: ${auto}, ręczne: ${podlania.length - auto}`
     : "Brak pomiarów w ostatnich 24 h.";
 }
 
