@@ -102,7 +102,7 @@ Pompka zanurzona w naczyniu z wodą, wąż skierowany do drugiego (pustego) nacz
 - **Po wpięciu pompki do HW-766 pompka nie ruszyła** (drugie naczynie puste) — tor przez styk NO jest poprawny.
 - **2 s:** przekaźnik 2,00 s, woda popłynęła wyraźnym strumieniem i zatrzymała się po wyłączeniu przekaźnika (obserwacja właściciela); `throttled = 0x0`, brak komunikatów jądra o napięciu.
 - **5 s:** przekaźnik 5,00 s, `throttled = 0x0` — zasilanie pompki z pinu 5 V nie powoduje spadków napięcia Pi.
-- **Kalibracja ml/s — przełożona** (pomiar 5 s wykonany, ale bez ważenia).
+- **Kalibracja ml/s — przełożona** (pomiar 5 s wykonany, ale bez ważenia) — wykonana 2026-11-30, wpis niżej.
 
 ## 2026-11-12 — Sonda: woda → MOKRO, ale panel pokazywał SUCHO
 
@@ -110,9 +110,23 @@ Pompka zanurzona w naczyniu z wodą, wąż skierowany do drugiego (pustego) nacz
 - **Panel** pokazywał SUCHO, bo stan sondy pochodził z minutowego cyklu automatu, a widelec był w wodzie krócej niż do następnego pomiaru.
 - **Poprawka:** odczyt na żywo przy każdym zapytaniu `/api/status` (panel co 2 s) — decyzja 42; nowy test `test_status_czyta_sonde_na_zywo_bez_kroku_automatu`, 54/54 testów.
 
+## 2026-11-30 — Etap 2: kalibracja pompki (ml/s)
+
+Pompkę włączano przyciskiem „Podlej” w panelu (`POST /api/water`, działająca usługa — czas odmierza `Pompka.podlej()`). Waga kuchenna (1 g wody = 1 ml), naczynie ważone narastająco po każdym podlaniu. Trzy serie po 3 podlania.
+
+| Czas podlania | Stan wagi po 1. / 2. / 3. | Przyrosty (ml) | Średnio na podlanie | ml/s |
+|---|---|---|---|---|
+| 5 s | 140 / 280 / 420 | 140, 140, 140 | 140,0 ml | 28,0 |
+| 3 s | 85 / 170 / 250 | 85, 85, 80 | 83,3 ml | 27,8 |
+| 2 s | 53 / 107 / 162 | 53, 54, 55 | 54,0 ml | 27,0 |
+
+- **Wydajność pompki: ok. 28 ml/s** (≈ 1,7 l/min). Prosta dopasowana do średnich (metoda najmniejszych kwadratów): **V ≈ 28,6 ml/s · t − 3 ml**.
+- Ujemny wyraz wolny (ok. 3 ml) to straty na starcie: rozpędzenie silnika i napełnienie węża. Dlatego przy krótkich podlaniach ml/s wychodzi trochę mniej (2 s: 27,0, 5 s: 28,0).
+- **Powtarzalność dobra:** rozrzut w serii do 5 ml (największy przy 3 s: 80–85 ml), czyli kilka procent — częściowo to dokładność wagi (1 g).
+- Ilość wody na jedno podlanie dla ustawień panelu: 1 s ≈ 26 ml, 2 s ≈ 54 ml, 3 s ≈ 83 ml, 5 s ≈ 140 ml, 10 s (limit) ≈ 283 ml. Przy domyślnych 3 s i limicie 5 podlań na dobę automat poda maks. ok. 420 ml na dobę.
+
 ## Do zrobienia
 
-- Etap 2: ile ml wody daje 1 s pracy pompki (waga, 3 × 5 s) — pompka już działa przez przekaźnik.
 - Pełna ścieżka z pompką: sucho → automat podlewa → woda w doniczce (przekaźnik w tej ścieżce sprawdzony 2026-11-12).
 - Test długoterminowy (min. 7 dni, po etapie 2) — raport `scripts.raport`.
 - Próba generalna na laptopie z obrony (wybrana sieć).

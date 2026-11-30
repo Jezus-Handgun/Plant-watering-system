@@ -110,7 +110,7 @@ Na sali może nie być wspólnej sieci — **wybrano hotspot z iPhone'a** (profi
 | Moduł komparatora | **HW-103** (LM393, potencjometr) | Wyjście DO (cyfrowe) | ✅ działa |
 | Przekaźnik | **HW-307** (JQC3F-05VDC-C, 1 kanał, cewka 5 V) | Włącza pompkę | ✅ działa (przez diodę LED) |
 | Dioda LED | czerwona 5 mm | Dopasowanie poziomów 3,3 V → przekaźnik + wskaźnik pracy pompki | ✅ działa |
-| Pompka zanurzeniowa | mini pompa 5 V z wtykiem **USB-A** | Podlewanie | ✅ działa przez przekaźnik i HW-766 (2026-11-12); kalibracja ml/s do zrobienia |
+| Pompka zanurzeniowa | mini pompa 5 V z wtykiem **USB-A** | Podlewanie | ✅ działa przez przekaźnik i HW-766 (2026-11-12); skalibrowana: **~28 ml/s** (2026-11-30) |
 | Moduł z gniazdem USB-A | **HW-766**: gniazdo USB-A żeńskie, 4 piny 2,54 mm opisane na płytce (VBUS, D-, D+, GND), bez innych elementów (zamiast planowanego Botland MOD-16154 — ten sam układ, decyzja 41) | Gniazdo dla wtyku pompki, zasilane przez przekaźnik | ✅ podłączony (2026-11-12) |
 | Czujnik poziomu wody | **HW-038** (S, +, −; analogowy) | — | ❌ nieużywany (wymaga ADC) |
 
@@ -216,7 +216,7 @@ Pompka wpięta wtykiem USB-A (kabel nietknięty) do **HW-766** (płytka z gniazd
 - [x] **Etap 1 — test sondy:** GPIO17, SUCHO/MOKRO — **działa (2026-11-04)**.
 - [x] **Etap 1b — test przekaźnika:** GPIO27 przez diodę LED, `active_high=False` — **działa (2026-11-04)**.
 - [x] **Etap 1c — test restartu:** `sudo reboot` — zielona dioda przekaźnika i czerwona LED nie mogą się zapalić podczas startu. — **działa (2026-11-04)**.
-- [ ] **Etap 2 — pompka:** moduł z gniazdem USB-A (**HW-766, podłączony 2026-11-12**) przez przekaźnik (COM/NO, patrz „Pompka”), funkcja `podlej(sekundy)` z `try/finally` i limitem czasu. Zmierzyć, ile ml wody daje 1 s pracy pompki (do `docs/testy.md`). Kod gotowy (`Pompka.podlej()`, `scripts/kalibracja_pompki.py`), sterowanie przekaźnikiem i zasilanie Pi sprawdzone (2026-11-09) — **pompka działa przez przekaźnik i HW-766 (2026-11-12): nie rusza sama, 2 s i 5 s z panelu/API, zasilanie Pi bez spadków. Zostało: kalibracja ml/s.** Kalibracja: waga kuchenna (1 g = 1 ml), 3 × 5 s.
+- [ ] **Etap 2 — pompka:** moduł z gniazdem USB-A (**HW-766, podłączony 2026-11-12**) przez przekaźnik (COM/NO, patrz „Pompka”), funkcja `podlej(sekundy)` z `try/finally` i limitem czasu. Zmierzyć, ile ml wody daje 1 s pracy pompki (do `docs/testy.md`). Kod gotowy (`Pompka.podlej()`, `scripts/kalibracja_pompki.py`), sterowanie przekaźnikiem i zasilanie Pi sprawdzone (2026-11-09) — **pompka działa przez przekaźnik i HW-766 (2026-11-12): nie rusza sama, 2 s i 5 s z panelu/API, zasilanie Pi bez spadków. Kalibracja zrobiona (2026-11-30): ~28 ml/s, 3 s ≈ 83 ml (`docs/testy.md`). Zostało: ustawienie czasu podlewania pod roślinę i pełna ścieżka „sucho → automat podlewa”.**
 - [x] **Etap 3 — moduły sprzętowe w repozytorium:** `hardware/sensor.py`, `hardware/pump.py`, `hardware/fake.py`, skrypty w `scripts/`, testy na atrapach — **zrobione (2026-11-04)**.
 - [x] **Etap 4 — automat:** pętla: odczyt sondy (decyzja większościowa) → jeśli sucho i minęła przerwa → podlej N sekund. Logowanie do pliku. — **zrobione (2026-11-09)**: `app/controller.py` (od etapu 5 automat działa jako wątek aplikacji, patrz decyzja 22).
 - [x] **Etap 5 — backend:** Flask + SQLite (fabryka `create_app()`, blueprinty). Modele: pomiary, cykle podlewania, ustawienia. Endpointy wzorowane na starym projekcie: `GET /api/status`, `GET /api/history/...`, `POST /api/water` (ręczne podlanie z limitem czasu), `POST /api/stop`, `GET/PUT /api/settings`. **Zrobione (2026-11-09):** `app/db.py`, `app/api.py`, `app/controller.py` (`Automat` + `Sterownik`), `run.py`; ręczne podlewanie omija przerwę i limit automatu (decyzja 24), panel bez logowania (decyzja 28). Uruchomienie: `uv run python run.py` (Windows: `$env:HARDWARE_MODE="simulation"; uv run python run.py`); na Pi przez SSH: `~/.local/bin/uv run python run.py`.
@@ -228,11 +228,9 @@ Pompka wpięta wtykiem USB-A (kabel nietknięty) do **HW-766** (płytka z gniazd
 
 Cały kod systemu (etapy 0–7) jest gotowy i przetestowany. Zostały kroki zależne od sprzętu, czasu i właściciela:
 
-1. **Etap 2 — kalibracja pompki.** Pompka działa przez przekaźnik i HW-766 (2026-11-12, sekcja „Pompka”).
-   Zostało: kalibracja na wadze
-   (3 × 5 s przy zatrzymanej usłudze: `scripts.kalibracja_pompki`, albo przyciskiem „Podlej” w panelu;
-   zasada bezpieczeństwa nr 1) → ustawienie czasu podlewania w panelu
-   na podstawie ml/s → pełna ścieżka „sucho → automat podlewa”.
+1. **Etap 2 — pompka.** Działa przez przekaźnik i HW-766 (2026-11-12), skalibrowana 2026-11-30:
+   ~28 ml/s (`docs/testy.md`). Zostało: ustawienie czasu podlewania w panelu pod roślinę
+   → pełna ścieżka „sucho → automat podlewa”.
 2. **Etap 7 — kroki właściciela:** ~~instalacja usługi systemd~~ (zrobione, usługa startuje z Pi — sprawdzone
    2026-11-12), ~~wyłączenie `usb-off.service`~~ (zrobione); zostało: próba sieci na obronę
    (wybrany hotspot z iPhone'a — `docs/obrona.md`, plan A).
