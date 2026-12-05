@@ -43,12 +43,12 @@
           <p class="muted" id="ostatniePodlanie"></p>
           <p class="muted" id="czasPodlewania"></p>
           <p class="muted" id="przerwa"></p>
-          <p class="muted" id="limitDobowy"></p>
+          <p class="muted" id="limitTygodniowy"></p>
         </article>
       </section>
 
       <section class="card wide">
-        <h2>Historia — ostatnie 24 h</h2>
+        <h2>Historia — ostatnie 7 dni</h2>
         <p class="muted" id="podsumowanie"></p>
         <div class="table-scroll">
           <svg id="wykres" viewBox="0 0 900 200" role="img" aria-labelledby="podsumowanie"></svg>
@@ -76,14 +76,14 @@
         <form id="formUstawienia" class="settings-grid">
           <label class="check-label"><input name="automat_wlaczony" type="checkbox" /> Automat włączony</label>
           <label>Czas podlewania (s) <input name="czas_podlewania_s" type="number" min="1" max="10" step="1" required /></label>
-          <label>Przerwa na wsiąkanie (min) <input name="przerwa_min" type="number" min="15" max="1440" step="1" required /></label>
-          <label>Limit podlań na dobę <input name="limit_dobowy" type="number" min="1" max="20" step="1" required /></label>
+          <label>Przerwa na wsiąkanie (h) <input name="przerwa_h" type="number" min="1" max="24" step="1" required /></label>
+          <label>Limit podlań na tydzień <input name="limit_tygodniowy" type="number" min="1" max="20" step="1" required /></label>
           <button type="submit" class="primary">Zapisz ustawienia</button>
         </form>
         <p class="note" id="notaUstawienia" role="status" aria-live="polite"></p>
         <p class="muted">
           Sonda daje odczyt binarny (sucho/mokro); próg ustawia się potencjometrem na module HW-103.
-          Automat po starcie i po każdym podlaniu odczekuje przerwę, a limit dobowy liczy podlania z ostatnich 24 h.
+          Automat po starcie i po każdym podlaniu odczekuje przerwę, a limit tygodniowy liczy podlania z ostatnich 7 dni.
         </p>
       </section>
     </main>

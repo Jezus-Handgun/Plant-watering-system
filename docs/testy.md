@@ -123,7 +123,7 @@ Pompkę włączano przyciskiem „Podlej” w panelu (`POST /api/water`, działa
 - **Wydajność pompki: ok. 28 ml/s** (≈ 1,7 l/min). Prosta dopasowana do średnich (metoda najmniejszych kwadratów): **V ≈ 28,6 ml/s · t − 3 ml**.
 - Ujemny wyraz wolny (ok. 3 ml) to straty na starcie: rozpędzenie silnika i napełnienie węża. Dlatego przy krótkich podlaniach ml/s wychodzi trochę mniej (2 s: 27,0, 5 s: 28,0).
 - **Powtarzalność dobra:** rozrzut w serii do 5 ml (największy przy 3 s: 80–85 ml), czyli kilka procent — częściowo to dokładność wagi (1 g).
-- Ilość wody na jedno podlanie dla ustawień panelu: 1 s ≈ 26 ml, 2 s ≈ 54 ml, 3 s ≈ 83 ml, 5 s ≈ 140 ml, 10 s (limit) ≈ 283 ml. Przy domyślnych 3 s i limicie 5 podlań na dobę automat poda maks. ok. 420 ml na dobę.
+- Ilość wody na jedno podlanie dla ustawień panelu: 1 s ≈ 26 ml, 2 s ≈ 54 ml, 3 s ≈ 83 ml, 5 s ≈ 140 ml, 10 s (limit) ≈ 283 ml. Przy domyślnych 3 s i limicie 5 podlań na dobę automat poda maks. ok. 420 ml na dobę. Od 2026-12-05 limit jest tygodniowy (decyzja 45): przy 3 s i domyślnym limicie 3 podlań na tydzień — maks. ok. 250 ml na tydzień.
 
 ## Do zrobienia
 

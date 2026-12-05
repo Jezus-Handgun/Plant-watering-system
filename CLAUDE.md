@@ -83,7 +83,7 @@ Ruff + testy z atrapami       ── ssh raspi@raspi.local "..." ──▶  test
   zamyka tylko klienta SSH, a skrypt na Pi działa dalej i trzyma GPIO — „GPIO busy”)
 - **Usługa `podlewanie` jest zainstalowana i działa od startu Pi (od 2026-11-09) — to ona trzyma GPIO17 i GPIO27.**
 - **Pompka jest wpięta na stałe (od 2026-11-12):** przy włączonym automacie i suchej sondzie usługa sama ją
-  uruchamia (co ≥ 15 min, maks. 5 ×/dobę). Przed pracą przy pompce wyłączyć automat w panelu albo zatrzymać usługę. Przed skryptami testowymi
+  uruchamia (co ≥ 4 h — przerwa na wsiąkanie, maks. 3 ×/tydzień — limit tygodniowy w panelu, decyzja 45). Przed pracą przy pompce wyłączyć automat w panelu albo zatrzymać usługę. Przed skryptami testowymi
   `sudo systemctl stop podlewanie`, po nich `sudo systemctl start podlewanie` (szczegóły: `docs/obrona.md`).
 - Na Pi była włączona stara usługa `usb-off.service` (wyłącza zasilanie wszystkich portów USB przy starcie,
   pozostałość po odrzuconym `uhubctl`) — **wyłączona** (decyzja 37).
@@ -204,7 +204,7 @@ Pompka wpięta wtykiem USB-A (kabel nietknięty) do **HW-766** (płytka z gniazd
 
 1. **Nigdy nie włączaj pompki bez potwierdzenia od użytkownika**, że pompka jest w wodzie, a wąż skierowany do naczynia/zlewu. Pompka na sucho się przegrzewa.
 2. Każde włączenie pompki: **`try/finally` z wyłączeniem** w `finally`, oraz **twardy limit czasu** (domyślnie max 10 s na jedno podlewanie).
-3. Między podlewaniami minimalna przerwa (np. 15 min), żeby nie zalać rośliny przy błędnym odczycie.
+3. Między podlewaniami minimalna przerwa (co najmniej 15 min; w aplikacji 1–24 h, domyślnie 4 h), żeby nie zalać rośliny przy błędnym odczycie.
 4. Nie proponuj zmian w okablowaniu przy włączonym Pi. Każda zmiana kabli: najpierw `sudo shutdown -h now` i odłączenie zasilania.
 5. Nigdy nie sugeruj podłączenia VCC sondy do 5 V (pin 2/4) — wyjście DO uszkodziłoby GPIO.
 6. Nie podłączaj IN przekaźnika do GPIO z pominięciem diody LED.

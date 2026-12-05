@@ -27,9 +27,12 @@ def test_baza_z_nowszej_wersji_odrzucona(sciezka):
 def test_ustawienia_domyslne_i_zapis(sciezka):
     baza = Baza(sciezka)
     assert baza.ustawienia() == DOMYSLNE_USTAWIENIA
-    baza.zapisz_ustawienia({"limit_dobowy": 3})
-    baza.zapisz_ustawienia({"limit_dobowy": 4, "automat_wlaczony": False})
-    assert baza.ustawienia() == DOMYSLNE_USTAWIENIA | {"limit_dobowy": 4, "automat_wlaczony": False}
+    baza.zapisz_ustawienia({"limit_tygodniowy": 3})
+    baza.zapisz_ustawienia({"limit_tygodniowy": 4, "automat_wlaczony": False})
+    assert baza.ustawienia() == DOMYSLNE_USTAWIENIA | {
+        "limit_tygodniowy": 4,
+        "automat_wlaczony": False,
+    }
 
 
 def test_historia_stronicowana_od_najnowszych(sciezka):
