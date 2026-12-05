@@ -154,7 +154,6 @@ input {
 #wykres .auto { stroke: var(--violet); fill: var(--violet); }
 #wykres .reczne { stroke: var(--blue); fill: var(--blue); }
 
-#podsumowanie { white-space: pre-line; } /* pomiary i podlania w osobnych liniach */
 .legenda { color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .lg { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: -8px; }
 .lg-sucho { background: var(--accent); }

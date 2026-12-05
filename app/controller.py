@@ -87,7 +87,6 @@ class Sterownik:
         self._blokada_pompki = threading.Lock()  # jedno podlewanie naraz (automat albo ręczne)
         self._koniec = threading.Event()
         self._watek = None
-        self.ostatni_cykl = None  # {"czas", "sucho", "decyzja"} — dla panelu
         self.nastepny_cykl = None  # czas ścienny następnego kroku (None = wątek nie działa)
 
         # Podlania automatu z ostatnich 7 dni (z bazy, więc restart nie zeruje limitu).
@@ -115,7 +114,6 @@ class Sterownik:
             decyzja = Decyzja.WYLACZONY
         else:
             decyzja = self.automat.decyduj(sucho)
-        self.ostatni_cykl = {"czas": time.time(), "sucho": sucho, "decyzja": decyzja}
         log.info("Pomiar: %s, decyzja: %s", "sucho" if sucho else "mokro", decyzja)
         if decyzja is Decyzja.PODLANO:
             # Ręczne podlewanie właśnie trwa → pomijamy (i tak ustawiło przerwę automatu).
@@ -183,14 +181,13 @@ class Sterownik:
     def status(self) -> dict:
         return {
             # Zegar Pi: bez internetu (hotspot na obronie) może być cofnięty — panel liczy
-            # „X min temu” i okno wykresu względem niego, a nie zegara laptopa.
+            # okno wykresu i godziny z planu automatu względem niego, a nie zegara laptopa.
             "czas_serwera": time.time(),
             # Odczyt sondy na żywo przy każdym zapytaniu (panel pyta co 2 s). Do bazy i na wykres
             # trafia tylko pomiar automatu raz na minutę (krok()) — bez ~43 tys. wierszy na dobę.
             "pomiar": {"sucho": self.sonda.jest_sucho(), "czas": time.time()},
             "pompka_pracuje": self.pompka.pracuje,
             "automat_wlaczony": self.ustawienia["automat_wlaczony"],
-            "ostatni_cykl": self.ostatni_cykl,
             "nastepny_cykl": self.nastepny_cykl,
             # Czasy względne (s): panel dodaje je do zegara Pi, więc nie zależą od zegara laptopa.
             "przerwa_pozostalo_s": self.automat.przerwa_pozostalo_s(),
