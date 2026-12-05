@@ -102,12 +102,14 @@ Przy `python scripts/nazwa.py` Python widzi tylko katalog `scripts/` i nie znajd
 | Zabezpieczenie | Wartość domyślna | Po co |
 |---|---|---|
 | Limit czasu jednego podlania | 10 s (twardy, w `Pompka`), automat używa 3 s | pompka nie pracuje bez końca przy błędzie programu |
-| Przerwa między podlaniami (wsiąkanie) | 15 min | sonda nie zdąży wykryć wody tuż po podlaniu — bez przerwy automat podlewałby co minutę |
+| Przerwa między podlaniami (wsiąkanie) | 15 min (od decyzji 46: 4 h) | sonda nie zdąży wykryć wody tuż po podlaniu — bez przerwy automat podlewałby co minutę |
 | Limit dobowy | 5 podlań w oknie 24 h | ochrona przed zalaniem, gdy sonda „utknie” na SUCHO (korozja, wyjęta z gleby) |
 
 **Pominięto histerezę** ze starego projektu: tam sonda była analogowa (%), więc potrzebne były dwa progi. U nas odczyt jest binarny, próg ustawia potencjometr, a migotanie przy progu eliminuje decyzja większościowa (decyzja 12) i przerwa między podlaniami.
 
 Limit dobowy liczony jest w **oknie kroczącym 24 h**, a nie od północy — prostsza implementacja (kolejka czasów podlań) i brak zależności od daty, której Pi bez sieci może nie znać (patrz decyzja 18).
+
+> Od 2026-12-05 limit jest **tygodniowy** (okno kroczące 7 dni) — decyzja 45.
 
 ### 18. Zegar monotoniczny (`time.monotonic`) zamiast czasu systemowego
 
@@ -194,6 +196,8 @@ Czas zapisywany jako liczba sekund od 1970 r. (UTC, `time.time()`): proste poró
 
 Usunięte ograniczenie z decyzji 19. Przy starcie `Sterownik` czyta z bazy podlania automatu z ostatnich 24 h. Baza zapisuje czas ścienny, a automat liczy na zegarze monotonicznym (decyzja 18), więc przeliczany jest **wiek** podlania: `teraz_monotoniczny − (teraz_ścienny − czas_podlania)`.
 
+> Od 2026-12-05 limit jest **tygodniowy** (okno kroczące 7 dni) — decyzja 45.
+
 Pi bez sieci startuje z czasem z chwili ostatniego wyłączenia (cofniętym). Wtedy wiek wychodzi **zaniżony**, podlania wyglądają na świeższe, a automat jest ostrożniejszy — błąd zegara nie powoduje dodatkowego podlewania.
 
 ### 27. Walidacja danych na granicy zaufania (`app/api.py`)
@@ -227,6 +231,8 @@ Panel to jedna strona z kilkoma kartami i jednym wykresem. Framework wymagałby 
 ### 32. Wykres jako oś czasu (pasy sucho/mokro), nie wykres liniowy
 
 Sonda daje odczyt binarny, więc klasyczny wykres liniowy wilgotności w % nie ma sensu. Wykres pokazuje 24 h jako dwa pasy (**sucho** / **mokro**) i znaczniki podlań (automat / ręczne, różne kolory i opis w dymku). Kolejne pomiary o tym samym stanie są łączone w jeden odcinek; luka dłuższa niż 5 min między pomiarami zostaje pusta — widać, kiedy aplikacja nie działała. Informacja nie jest przekazywana wyłącznie kolorem: wiersze mają podpisy, a nad wykresem jest tekstowe podsumowanie (procent czasu sucho, liczba podlań).
+
+> Od 2026-12-05 wykres obejmuje 7 dni — decyzja 45.
 
 ### 33. Odświeżanie przez cykliczne odpytywanie (polling)
 
@@ -330,3 +336,37 @@ Karta gleby pokazuje już tylko odczyt na żywo. Linię „Ostatni cykl: 12:04, 
 - Odnowienie limitu: z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało `limit − 1` — działa też po obniżeniu limitu w ustawieniach.
 - **Alternatywa:** dopisać tylko godzinę cyklu do starego opisu i przenieść go do karty „Automat” — odrzucona: nadal nie mówi, kiedy automat podleje.
 - **Współbieżność:** kolejkę podlań automatu czyta i czyści wątek automatu oraz wątki żądań `/api/status` (kilka paneli naraz). Bez blokady dwa wątki mogły jednocześnie usunąć „najstarsze” podlanie — drugi usuwał wtedy świeże i limit dobowy przepuszczał dodatkowe podlanie. Metody `Automat` korzystające z kolejki działają pod blokadą `threading.RLock` (wielokrotnego wejścia, bo `decyduj()` woła `podlania_w_dobie()`).
+
+### 45. Limit podlań i historia w skali tygodnia (zamiast doby)
+
+Zmiana założeń (2026-12-05): roślinę ocenia się w skali tygodnia, nie doby. Dlatego:
+
+| Co | Było | Jest |
+|---|---|---|
+| Limit automatu | `limit_dobowy`, domyślnie 5 podlań w oknie 24 h | `limit_tygodniowy`, domyślnie **3** podlania w oknie kroczącym **7 dni** (zakres 1–20) |
+| `/api/status` | `podlania_automatu_24h` | `podlania_automatu_7d` |
+| Wykres w panelu | 24 h, siatka co 3 h | **7 dni**, siatka o północy z nazwą dnia (np. „pt., 5.12”) |
+| Plan automatu | „odnowi się o 06:40” | „odnowi się pt., 5.12 o 06:40” — odnowienie może być kilka dni naprzód |
+| Odświeżanie wykresu | co 1 min | co 5 min (i od razu po każdym podlaniu) |
+
+- **Mechanizm bez zmian** (decyzje 17, 26, 44): kolejka czasów podlań automatu, okno kroczące, a nie od poniedziałku — Pi bez sieci może nie znać daty (decyzja 18). Zmieniła się tylko długość okna (`TYDZIEN_S`) i nazwa ustawienia. Po restarcie `Sterownik` czyta z bazy podlania z ostatnich 7 dni.
+- **Domyślnie 3/tydzień:** przy 3 s (~83 ml, `docs/testy.md`) to maks. ok. 250 ml wody na tydzień od automatu — limit to zabezpieczenie przed zalaniem, gdy sonda „utknie” na SUCHO, a nie plan podlewania. Wartość zmienia się w panelu.
+- **Stare ustawienie:** zapis `limit_dobowy` w bazie na Pi zostaje, ale jest ignorowany (`Baza.ustawienia()` czyta tylko znane klucze) — po aktualizacji obowiązuje domyślne 3, bez migracji schematu.
+- **Wykres:** tydzień pomiarów co minutę to ok. 10 tys. wierszy, czyli ok. 21 stron po 500 z `/api/history/pomiary`. Wystarcza dla sieci lokalnej, dlatego API zostało bez zmian; panel pobiera historię rzadziej (co 5 min), bo minuta na skali 7 dni to ułamek piksela.
+- **Alternatywa:** zwracać z API tylko zmiany stanu (sucho↔mokro) zamiast wszystkich pomiarów — mniej danych, ale nowe zapytanie i inna logika rysowania luk; odrzucona na razie jako niepotrzebna przy tej ilości danych.
+- **Bez zmian:** przerwa na wsiąkanie (15 min – 24 h; w godzinach od decyzji 46) i raport dzienny `scripts/raport.py` (tabela dzień po dniu z testu długoterminowego).
+
+### 46. Przerwa na wsiąkanie w godzinach, domyślnie 4 h
+
+Zmiana założeń (2026-12-05), razem z limitem tygodniowym (decyzja 45): roślinę podlewa się rzadko, więc po podlaniu woda ma czas rozejść się w doniczce, zanim automat znów oceni sondę.
+
+| Co | Było | Jest |
+|---|---|---|
+| Ustawienie | `przerwa_min`, 15–1440 min, domyślnie 15 min | `przerwa_h`, **1–24 h** (pełne godziny), domyślnie **4 h** |
+| Panel | „Przerwa na wsiąkanie: 15 min”, „jeszcze 9 min” | „Przerwa na wsiąkanie: 4 h”, „jeszcze 3 h 12 min” (poniżej godziny: „jeszcze 45 min”) |
+
+- **Pełne godziny:** to samo sprawdzanie liczby całkowitej co w innych ustawieniach (`liczba_calkowita()` w `api.py`), bez ułamków z formularza. Minimum 1 h spełnia zasadę bezpieczeństwa nr 3 (co najmniej 15 min) z zapasem.
+- **Wewnątrz bez zmian:** automat dalej liczy przerwę w sekundach (`Automat.przerwa_s`); godziny przelicza tylko `Sterownik`. Ręczne podlanie też uruchamia przerwę (decyzja 24).
+- **Stare ustawienie:** zapis `przerwa_min` w bazie na Pi jest ignorowany, jak `limit_dobowy` w decyzji 45 — po aktualizacji obowiązuje domyślne 4 h.
+- **Skutek uboczny:** po starcie usługi (np. po restarcie Pi) automat też czeka 4 h przed pierwszym podlaniem (decyzja 19). Na obronie podlewanie pokazuje się przyciskiem „Podlej”, które przerwy nie wymaga.
+- **Alternatywa:** zostawić minuty i tylko zmienić domyślne na 240 — odrzucona: przy przerwie liczonej w godzinach liczby w minutach są nieczytelne (240, 1440).

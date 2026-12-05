@@ -105,7 +105,7 @@ ssh raspi@raspi.local "cd ~/plant-watering-system && ~/.local/bin/uv run python 
 Drukuje tabelę Markdown (pomiary, % czasu sucho, przerwy w pracy aplikacji, podlania automatu i ręczne, czas pracy pompki, błędy) — wkleić do `docs/testy.md`. Sensowny test: **min. 7 dni** z rośliną w doniczce, po etapie 2 (pompka przez przekaźnik). Na co patrzeć:
 
 - „Przerwy w pracy” = 0 poza restartami (stabilność usługi),
-- liczba podlań automatu na dobę ≤ limit, odstępy ≥ przerwa,
+- liczba podlań automatu w każdych kolejnych 7 dniach ≤ limit tygodniowy, odstępy ≥ przerwa,
 - „Błędy” = 0,
 - korozja sondy HW-080 (zdjęcie elektrod przed i po teście).
 

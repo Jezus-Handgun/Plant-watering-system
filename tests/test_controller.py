@@ -2,13 +2,13 @@
 
 import pytest
 
-from app.controller import DOBA_S, Automat, Decyzja, Sterownik
+from app.controller import TYDZIEN_S, Automat, Decyzja, Sterownik
 from app.db import Baza
 from hardware.fake import ustaw_sonde
 from hardware.pump import Pompka
 from hardware.sensor import Sonda
 
-PRZERWA = 15 * 60
+PRZERWA = 4 * 3600  # domyślna przerwa Sterownika (przerwa_h = 4)
 
 
 class Zegar:
@@ -26,7 +26,7 @@ def zegar():
 
 @pytest.fixture
 def automat(zegar):
-    return Automat(przerwa_s=PRZERWA, limit_dobowy=2, zegar=zegar)
+    return Automat(przerwa_s=PRZERWA, limit_tygodniowy=2, zegar=zegar)
 
 
 # --- Automat ---
@@ -53,13 +53,15 @@ def test_przerwa_miedzy_podlaniami(automat, zegar):
     assert automat.decyduj(sucho=True) is Decyzja.PODLANO
 
 
-def test_limit_dobowy_i_odnowienie_po_dobie(automat, zegar):
+def test_limit_tygodniowy_i_odnowienie_po_tygodniu(automat, zegar):
     for _ in range(2):
         zegar.t += PRZERWA
         assert automat.decyduj(sucho=True) is Decyzja.PODLANO
     zegar.t += PRZERWA
     assert automat.decyduj(sucho=True) is Decyzja.LIMIT
-    zegar.t = PRZERWA + DOBA_S  # pierwsze podlanie wypada z okna 24 h
+    zegar.t = PRZERWA + 6 * 24 * 3600  # po 6 dniach limit nadal obowiązuje (okno to tydzień)
+    assert automat.decyduj(sucho=True) is Decyzja.LIMIT
+    zegar.t = PRZERWA + TYDZIEN_S  # pierwsze podlanie wypada z okna 7 dni
     assert automat.decyduj(sucho=True) is Decyzja.PODLANO
 
 
@@ -75,11 +77,11 @@ def test_kiedy_odnowi_sie_limit(automat, zegar):
     for _ in range(2):  # podlania w chwilach PRZERWA i 2·PRZERWA, limit = 2
         zegar.t += PRZERWA
         automat.decyduj(sucho=True)
-    assert automat.limit_odnowi_sie_za_s() == PRZERWA + DOBA_S - zegar.t
-    automat.limit_dobowy = 1  # obniżony w ustawieniach: muszą wypaść oba podlania
-    assert automat.limit_odnowi_sie_za_s() == 2 * PRZERWA + DOBA_S - zegar.t
-    zegar.t = PRZERWA + DOBA_S  # pierwsze wypada z okna 24 h
-    automat.limit_dobowy = 2
+    assert automat.limit_odnowi_sie_za_s() == PRZERWA + TYDZIEN_S - zegar.t
+    automat.limit_tygodniowy = 1  # obniżony w ustawieniach: muszą wypaść oba podlania
+    assert automat.limit_odnowi_sie_za_s() == 2 * PRZERWA + TYDZIEN_S - zegar.t
+    zegar.t = PRZERWA + TYDZIEN_S  # pierwsze wypada z okna 7 dni
+    automat.limit_tygodniowy = 2
     assert automat.limit_odnowi_sie_za_s() is None
 
 
@@ -89,12 +91,14 @@ def test_podlanie_reczne_wymusza_przerwe_ale_nie_zuzywa_limitu(automat, zegar):
     assert automat.decyduj(sucho=True) is Decyzja.PRZERWA
     zegar.t += PRZERWA
     assert automat.decyduj(sucho=True) is Decyzja.PODLANO
-    assert automat.podlania_w_dobie() == 1
+    assert automat.podlania_w_tygodniu() == 1
 
 
 def test_podlania_z_poprzedniego_uruchomienia_licza_sie_do_limitu(zegar):
-    zegar.t = DOBA_S
-    automat = Automat(PRZERWA, limit_dobowy=2, zegar=zegar, podlania=[DOBA_S - 100, DOBA_S - 50])
+    zegar.t = TYDZIEN_S
+    automat = Automat(
+        PRZERWA, limit_tygodniowy=2, zegar=zegar, podlania=[TYDZIEN_S - 100, TYDZIEN_S - 50]
+    )
     zegar.t += PRZERWA
     assert automat.decyduj(sucho=True) is Decyzja.LIMIT
 
@@ -130,6 +134,8 @@ def test_krok_zapisuje_pomiar(sterownik, baza):
 
 def test_krok_podlewa_i_zapisuje_podlanie(sterownik, baza, zegar, bez_czekania):
     ustaw_sonde(sucho=True)
+    zegar.t = PRZERWA - 1  # przerwa_h = 4 → automat czeka 4 h (pilnuje przeliczenia h → s)
+    assert sterownik.krok() is Decyzja.PRZERWA
     zegar.t = PRZERWA
     assert sterownik.krok() is Decyzja.PODLANO
     assert bez_czekania == [3]
@@ -161,7 +167,7 @@ def test_awaria_pompki_zapisana_i_bez_ponawiania(sterownik, baza, zegar, monkeyp
 
 def test_restart_nie_zeruje_limitu(baza, zegar):
     """Podlania zapisane przez poprzedni Sterownik liczą się do limitu nowego."""
-    baza.zapisz_ustawienia({"limit_dobowy": 1})
+    baza.zapisz_ustawienia({"limit_tygodniowy": 1})
     baza.zakoncz_podlanie(baza.zacznij_podlanie("automat", 3), 3, None)
     nowy = Sterownik(Sonda(liczba_odczytow=1), Pompka(), baza, zegar=zegar)
     try:

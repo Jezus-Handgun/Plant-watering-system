@@ -13,36 +13,36 @@ from enum import StrEnum
 
 log = logging.getLogger("automat")
 
-DOBA_S = 24 * 60 * 60
+TYDZIEN_S = 7 * 24 * 60 * 60
 
 
 class Decyzja(StrEnum):
     WYLACZONY = "automat wyłączony"
     MOKRO = "mokro"
     PRZERWA = "przerwa"  # sucho, ale za krótko od ostatniego podlania (woda wsiąka)
-    LIMIT = "limit"  # sucho, ale wyczerpany limit podlań automatu na dobę
+    LIMIT = "limit"  # sucho, ale wyczerpany limit podlań automatu na tydzień
     PODLANO = "podlano"
 
 
 class Automat:
-    def __init__(self, przerwa_s: float, limit_dobowy: int, zegar=time.monotonic, podlania=()):
+    def __init__(self, przerwa_s: float, limit_tygodniowy: int, zegar=time.monotonic, podlania=()):
         self.przerwa_s = przerwa_s
-        self.limit_dobowy = limit_dobowy
+        self.limit_tygodniowy = limit_tygodniowy
         # Zegar monotoniczny: Pi nie ma zegara RTC, czas systemowy skacze po synchronizacji NTP.
         self._zegar = zegar
         # Start liczy się jak podlanie — po restarcie (np. pętla awarii usługi) najpierw przerwa.
         self._ostatnie_podlanie = zegar()
-        self._podlania = deque(sorted(podlania))  # czasy podlań automatu z ostatnich 24 h
+        self._podlania = deque(sorted(podlania))  # czasy podlań automatu z ostatnich 7 dni
         # Kolejkę czyta i czyści wątek automatu oraz wątki żądań HTTP (/api/status).
         # Bez blokady dwa wątki mogłyby naraz usunąć „najstarsze” — czyli o jedno podlanie
-        # za dużo, a limit dobowy przepuściłby dodatkowe podlanie. RLock: decyduj() woła
-        # podlania_w_dobie() z już wziętą blokadą.
+        # za dużo, a limit tygodniowy przepuściłby dodatkowe podlanie. RLock: decyduj() woła
+        # podlania_w_tygodniu() z już wziętą blokadą.
         self._blokada = threading.RLock()
 
-    def podlania_w_dobie(self) -> int:
+    def podlania_w_tygodniu(self) -> int:
         with self._blokada:
             teraz = self._zegar()
-            while self._podlania and teraz - self._podlania[0] >= DOBA_S:
+            while self._podlania and teraz - self._podlania[0] >= TYDZIEN_S:
                 self._podlania.popleft()
             return len(self._podlania)
 
@@ -55,7 +55,7 @@ class Automat:
             teraz = self._zegar()
             if teraz - self._ostatnie_podlanie < self.przerwa_s:
                 return Decyzja.PRZERWA
-            if self.podlania_w_dobie() >= self.limit_dobowy:
+            if self.podlania_w_tygodniu() >= self.limit_tygodniowy:
                 return Decyzja.LIMIT
             self._ostatnie_podlanie = teraz
             self._podlania.append(teraz)
@@ -66,12 +66,12 @@ class Automat:
         return max(0.0, self._ostatnie_podlanie + self.przerwa_s - self._zegar())
 
     def limit_odnowi_sie_za_s(self) -> float | None:
-        """Za ile sekund limit dobowy pozwoli znów podlać; None = limit nie jest wyczerpany."""
+        """Za ile sekund limit tygodniowy pozwoli znów podlać; None = limit nie jest wyczerpany."""
         with self._blokada:
-            if self.podlania_w_dobie() < self.limit_dobowy:
+            if self.podlania_w_tygodniu() < self.limit_tygodniowy:
                 return None
-            # Z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało limit − 1.
-            return self._podlania[-self.limit_dobowy] + DOBA_S - self._zegar()
+            # Z okna 7 dni musi wypaść tyle najstarszych podlań, żeby zostało limit − 1.
+            return self._podlania[-self.limit_tygodniowy] + TYDZIEN_S - self._zegar()
 
     def po_podlaniu_recznym(self) -> None:
         # Ręczne podlanie nie wlicza się do limitu automatu, ale woda musi wsiąknąć.
@@ -90,15 +90,19 @@ class Sterownik:
         self.ostatni_cykl = None  # {"czas", "sucho", "decyzja"} — dla panelu
         self.nastepny_cykl = None  # czas ścienny następnego kroku (None = wątek nie działa)
 
-        # Podlania automatu z ostatniej doby (z bazy, więc restart nie zeruje limitu).
+        # Podlania automatu z ostatnich 7 dni (z bazy, więc restart nie zeruje limitu).
         # Baza ma czas ścienny, automat monotoniczny — przeliczamy przez „wiek” podlania.
         # Gdy zegar Pi po starcie jest cofnięty, wiek wychodzi zaniżony → automat ostrożniejszy.
         teraz_m, teraz_s = zegar(), zegar_scienny()
         podlania = [
-            teraz_m - max(0.0, teraz_s - t) for t in baza.czasy_podlan_automatu(od=teraz_s - DOBA_S)
+            teraz_m - max(0.0, teraz_s - t)
+            for t in baza.czasy_podlan_automatu(od=teraz_s - TYDZIEN_S)
         ]
         self.automat = Automat(
-            self.ustawienia["przerwa_min"] * 60, self.ustawienia["limit_dobowy"], zegar, podlania
+            self.ustawienia["przerwa_h"] * 3600,
+            self.ustawienia["limit_tygodniowy"],
+            zegar,
+            podlania,
         )
 
     # --- automat ---
@@ -172,8 +176,8 @@ class Sterownik:
         """`zmiany` muszą być już sprawdzone (api.py)."""
         self.baza.zapisz_ustawienia(zmiany)
         self.ustawienia = self.ustawienia | zmiany
-        self.automat.przerwa_s = self.ustawienia["przerwa_min"] * 60
-        self.automat.limit_dobowy = self.ustawienia["limit_dobowy"]
+        self.automat.przerwa_s = self.ustawienia["przerwa_h"] * 3600
+        self.automat.limit_tygodniowy = self.ustawienia["limit_tygodniowy"]
         return self.ustawienia
 
     def status(self) -> dict:
@@ -192,10 +196,10 @@ class Sterownik:
             "przerwa_pozostalo_s": self.automat.przerwa_pozostalo_s(),
             "limit_odnowi_sie_za_s": self.automat.limit_odnowi_sie_za_s(),
             "ostatnie_podlanie": self.baza.ostatnie_podlanie(),
-            "podlania_automatu_24h": self.automat.podlania_w_dobie(),
-            "limit_dobowy": self.ustawienia["limit_dobowy"],
+            "podlania_automatu_7d": self.automat.podlania_w_tygodniu(),
+            "limit_tygodniowy": self.ustawienia["limit_tygodniowy"],
             "czas_podlewania_s": self.ustawienia["czas_podlewania_s"],
-            "przerwa_min": self.ustawienia["przerwa_min"],
+            "przerwa_h": self.ustawienia["przerwa_h"],
         }
 
     def zamknij(self) -> None:
