@@ -44,18 +44,18 @@ function nota(id, tekst, blad = false) {
 let przesuniecie = 0;
 const teraz = () => Date.now() / 1000 - przesuniecie;
 
-const czas = (t) => new Date(t * 1000).toLocaleString("pl-PL");
+const DATA = { day: "2-digit", month: "2-digit" }; // 01.12, nie 1.12
+const czas = (t) =>
+  new Date(t * 1000).toLocaleString("pl-PL", {
+    ...DATA, year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  });
 const godzina = (t) =>
   new Date(t * 1000).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-const dzien = (t) =>
-  new Date(t * 1000).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "numeric" });
-
-function ileTemu(t) {
-  const s = Math.max(0, teraz() - t);
-  if (s < 60) return "przed chwilą";
-  if (s < 3600) return `${Math.floor(s / 60)} min temu`;
-  return `${Math.floor(s / 3600)} h temu`;
-}
+// „niedz. 29.11” — skrót dnia i datę formatujemy osobno: razem pl-PL wstawia przecinek („niedz., 29.11”)
+const dzien = (t) => {
+  const d = new Date(t * 1000);
+  return `${d.toLocaleDateString("pl-PL", { weekday: "short" })} ${d.toLocaleDateString("pl-PL", DATA)}`;
+};
 
 // --- stan ---
 
@@ -243,8 +243,7 @@ function rysujWykres(pomiary, podlania) {
 
   const auto = podlania.filter((p) => p.zrodlo === "automat").length;
   $("podsumowanie").textContent = pomiary.length
-    ? `Pomiary: ${pomiary.length}\n` +
-      `Podlania: ${podlania.length}, automatyczne: ${auto}, ręczne: ${podlania.length - auto}`
+    ? `Podlania: ${podlania.length}, automatyczne: ${auto}, ręczne: ${podlania.length - auto}`
     : "Brak pomiarów w ostatnich 7 dniach.";
 }
 

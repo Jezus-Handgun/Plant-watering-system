@@ -92,7 +92,7 @@ sudo nmcli connection add type wifi ifname wlan0 con-name obrona-hotspot ssid Po
 - **Przed obroną sprawdzić w domu kilkoma restartami (`sudo reboot`), że Pi wraca do sieci domowej.** Jeśli zamiast tego włączy hotspot: połącz komputer z siecią „Podlewanie”, `ssh raspi@10.42.0.1` i ustaw `sudo nmcli connection modify obrona-hotspot connection.autoconnect no` (wtedy hotspot tylko ręcznie: `sudo nmcli connection up obrona-hotspot` tuż przed wyjściem z domu).
 - Usunięcie profilu: `sudo nmcli connection delete obrona-hotspot`.
 
-**Czas bez internetu:** Pi nie ma zegara RTC — bez internetu startuje z czasem z chwili ostatniego wyłączenia (sprawdzone 2026-11-09: przeskok o 5 dni po synchronizacji). Bezpieczeństwo automatu to nie zmienia (decyzje 18 i 26), a panel liczy „X min temu” i wykres według zegara Pi (decyzja 39). Godziny pokazywane w panelu mogą być jednak przesunięte — warto wyłączyć Pi (`sudo shutdown -h now`) tuż przed wyjściem z domu, żeby przesunięcie było jak najmniejsze.
+**Czas bez internetu:** Pi nie ma zegara RTC — bez internetu startuje z czasem z chwili ostatniego wyłączenia (sprawdzone 2026-11-09: przeskok o 5 dni po synchronizacji). Bezpieczeństwo automatu to nie zmienia (decyzje 18 i 26), a panel liczy wykres i plan automatu według zegara Pi (decyzja 39). Godziny pokazywane w panelu mogą być jednak przesunięte — warto wyłączyć Pi (`sudo shutdown -h now`) tuż przed wyjściem z domu, żeby przesunięcie było jak najmniejsze.
 
 ## 4. Testy długoterminowe
 

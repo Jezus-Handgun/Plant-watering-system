@@ -230,7 +230,7 @@ Panel to jedna strona z kilkoma kartami i jednym wykresem. Framework wymagałby 
 
 ### 32. Wykres jako oś czasu (pasy sucho/mokro), nie wykres liniowy
 
-Sonda daje odczyt binarny, więc klasyczny wykres liniowy wilgotności w % nie ma sensu. Wykres pokazuje 24 h jako dwa pasy (**sucho** / **mokro**) i znaczniki podlań (automat / ręczne, różne kolory i opis w dymku). Kolejne pomiary o tym samym stanie są łączone w jeden odcinek; luka dłuższa niż 5 min między pomiarami zostaje pusta — widać, kiedy aplikacja nie działała. Informacja nie jest przekazywana wyłącznie kolorem: wiersze mają podpisy, a nad wykresem jest tekstowe podsumowanie (procent czasu sucho, liczba podlań).
+Sonda daje odczyt binarny, więc klasyczny wykres liniowy wilgotności w % nie ma sensu. Wykres pokazuje 24 h jako dwa pasy (**sucho** / **mokro**) i znaczniki podlań (automat / ręczne, różne kolory i opis w dymku). Kolejne pomiary o tym samym stanie są łączone w jeden odcinek; luka dłuższa niż 5 min między pomiarami zostaje pusta — widać, kiedy aplikacja nie działała. Informacja nie jest przekazywana wyłącznie kolorem: wiersze mają podpisy, a nad wykresem jest tekstowe podsumowanie (liczba podlań: wszystkie, automatyczne, ręczne). Procent czasu „sucho” i liczbę pomiarów usunięto z panelu (2026-11-30 i 2026-12-05) — liczba pomiarów nic nie mówiła bez procentu, a procent dzień po dniu liczy raport `scripts/raport.py` (decyzja 40).
 
 > Od 2026-12-05 wykres obejmuje 7 dni — decyzja 45.
 
@@ -279,7 +279,7 @@ Na Pi znaleziono włączoną usługę z wcześniejszych prób, która przy starc
 
 ### 39. Panel liczy czas według zegara Pi
 
-Zaobserwowane 2026-11-09 (`docs/testy.md`): Pi bez RTC startuje z czasem z chwili ostatniego wyłączenia, a poprawia go dopiero synchronizacja NTP (przez internet). Na hotspocie Pi internetu nie ma, więc zegar Pi i laptopa mogą się różnić o godziny — panel pokazywałby świeży pomiar jako „5 h temu”, a wykres 24 h byłby pusty. `/api/status` zwraca `czas_serwera`, panel wylicza przesunięcie zegarów i liczy „X min temu” oraz okno wykresu według zegara Pi. Godziny w panelu pozostają godzinami Pi (mogą być przesunięte), ale zależności czasowe są poprawne.
+Zaobserwowane 2026-11-09 (`docs/testy.md`): Pi bez RTC startuje z czasem z chwili ostatniego wyłączenia, a poprawia go dopiero synchronizacja NTP (przez internet). Na hotspocie Pi internetu nie ma, więc zegar Pi i laptopa mogą się różnić o godziny — panel pokazywałby świeży pomiar jako „5 h temu”, a wykres 24 h byłby pusty. `/api/status` zwraca `czas_serwera`, panel wylicza przesunięcie zegarów i liczy okno wykresu oraz godziny z planu automatu (koniec przerwy, odnowienie limitu) według zegara Pi. Godziny w panelu pozostają godzinami Pi (mogą być przesunięte), ale zależności czasowe są poprawne.
 
 ### 40. Raport z testów długoterminowych (`scripts/raport.py`)
 
@@ -330,7 +330,7 @@ Teraz karta „Automat” pokazuje, **co automat zrobi i kiedy**, w kolejności 
 | wyczerpany limit | Limit 5/5 wyczerpany — odnowi się o 06:40 |
 | w pozostałych przypadkach | Następny pomiar o 12:05 — podleje, jeśli będzie sucho |
 
-Karta gleby pokazuje już tylko odczyt na żywo. Linię „Ostatni cykl: 12:04, sonda: sucho” pod planem usunięto po przeglądzie panelu (2026-11-30) — powtarzała odczyt sondy z karty obok; `/api/status` nadal zwraca `ostatni_cykl` (diagnostyka przez API). Stan automatu (Włączony/Wyłączony) jest plakietką w kolorze, jak „Połączono z Pi”: zielona = włączony, szara = wyłączony.
+Karta gleby pokazuje już tylko odczyt na żywo. Linię „Ostatni cykl: 12:04, sonda: sucho” pod planem usunięto po przeglądzie panelu (2026-11-30) — powtarzała odczyt sondy z karty obok; `/api/status` zwracał jeszcze `ostatni_cykl` do diagnostyki — usunięty w decyzji 47 (decyzje automatu są w `automat.log`). Stan automatu (Włączony/Wyłączony) jest plakietką w kolorze, jak „Połączono z Pi”: zielona = włączony, szara = wyłączony.
 
 - `/api/status` zwraca `przerwa_pozostalo_s` i `limit_odnowi_sie_za_s` jako **czasy względne** (sekundy od teraz, z zegara monotonicznego automatu). Panel dodaje je do zegara Pi (decyzja 39), więc przeskok czasu systemowego po synchronizacji NTP nie psuje wyliczeń.
 - Odnowienie limitu: z okna 24 h musi wypaść tyle najstarszych podlań, żeby zostało `limit − 1` — działa też po obniżeniu limitu w ustawieniach.
@@ -345,13 +345,14 @@ Zmiana założeń (2026-12-05): roślinę ocenia się w skali tygodnia, nie doby
 |---|---|---|
 | Limit automatu | `limit_dobowy`, domyślnie 5 podlań w oknie 24 h | `limit_tygodniowy`, domyślnie **3** podlania w oknie kroczącym **7 dni** (zakres 1–20) |
 | `/api/status` | `podlania_automatu_24h` | `podlania_automatu_7d` |
-| Wykres w panelu | 24 h, siatka co 3 h | **7 dni**, siatka o północy z nazwą dnia (np. „pt., 5.12”) |
-| Plan automatu | „odnowi się o 06:40” | „odnowi się pt., 5.12 o 06:40” — odnowienie może być kilka dni naprzód |
+| Wykres w panelu | 24 h, siatka co 3 h | **7 dni**, siatka o północy z nazwą dnia (np. „pt. 05.12”) |
+| Plan automatu | „odnowi się o 06:40” | „odnowi się pt. 05.12 o 06:40” — odnowienie może być kilka dni naprzód |
 | Odświeżanie wykresu | co 1 min | co 5 min (i od razu po każdym podlaniu) |
+| Format dat w panelu | „5.12.2026, 11:31:36”, „pt., 5.12” | dzień i miesiąc zawsze dwucyfrowe: „05.12.2026, 11:31:36”, „pt. 05.12” (bez przecinka po skrócie dnia — pl-PL dodaje go, gdy dzień tygodnia i datę formatuje się razem, więc `dzien()` składa je z dwóch części) |
 
 - **Mechanizm bez zmian** (decyzje 17, 26, 44): kolejka czasów podlań automatu, okno kroczące, a nie od poniedziałku — Pi bez sieci może nie znać daty (decyzja 18). Zmieniła się tylko długość okna (`TYDZIEN_S`) i nazwa ustawienia. Po restarcie `Sterownik` czyta z bazy podlania z ostatnich 7 dni.
 - **Domyślnie 3/tydzień:** przy 3 s (~83 ml, `docs/testy.md`) to maks. ok. 250 ml wody na tydzień od automatu — limit to zabezpieczenie przed zalaniem, gdy sonda „utknie” na SUCHO, a nie plan podlewania. Wartość zmienia się w panelu.
-- **Stare ustawienie:** zapis `limit_dobowy` w bazie na Pi zostaje, ale jest ignorowany (`Baza.ustawienia()` czyta tylko znane klucze) — po aktualizacji obowiązuje domyślne 3, bez migracji schematu.
+- **Stare ustawienie:** zapis `limit_dobowy` w bazie na Pi usuwa migracja schematu do wersji 2 (decyzja 47) — po aktualizacji obowiązuje domyślne 3.
 - **Wykres:** tydzień pomiarów co minutę to ok. 10 tys. wierszy, czyli ok. 21 stron po 500 z `/api/history/pomiary`. Wystarcza dla sieci lokalnej, dlatego API zostało bez zmian; panel pobiera historię rzadziej (co 5 min), bo minuta na skali 7 dni to ułamek piksela.
 - **Alternatywa:** zwracać z API tylko zmiany stanu (sucho↔mokro) zamiast wszystkich pomiarów — mniej danych, ale nowe zapytanie i inna logika rysowania luk; odrzucona na razie jako niepotrzebna przy tej ilości danych.
 - **Bez zmian:** przerwa na wsiąkanie (15 min – 24 h; w godzinach od decyzji 46) i raport dzienny `scripts/raport.py` (tabela dzień po dniu z testu długoterminowego).
@@ -367,6 +368,21 @@ Zmiana założeń (2026-12-05), razem z limitem tygodniowym (decyzja 45): rośli
 
 - **Pełne godziny:** to samo sprawdzanie liczby całkowitej co w innych ustawieniach (`liczba_calkowita()` w `api.py`), bez ułamków z formularza. Minimum 1 h spełnia zasadę bezpieczeństwa nr 3 (co najmniej 15 min) z zapasem.
 - **Wewnątrz bez zmian:** automat dalej liczy przerwę w sekundach (`Automat.przerwa_s`); godziny przelicza tylko `Sterownik`. Ręczne podlanie też uruchamia przerwę (decyzja 24).
-- **Stare ustawienie:** zapis `przerwa_min` w bazie na Pi jest ignorowany, jak `limit_dobowy` w decyzji 45 — po aktualizacji obowiązuje domyślne 4 h.
+- **Stare ustawienie:** zapis `przerwa_min` w bazie na Pi usuwa migracja schematu do wersji 2 (decyzja 47) — po aktualizacji obowiązuje domyślne 4 h.
 - **Skutek uboczny:** po starcie usługi (np. po restarcie Pi) automat też czeka 4 h przed pierwszym podlaniem (decyzja 19). Na obronie podlewanie pokazuje się przyciskiem „Podlej”, które przerwy nie wymaga.
 - **Alternatywa:** zostawić minuty i tylko zmienić domyślne na 240 — odrzucona: przy przerwie liczonej w godzinach liczby w minutach są nieczytelne (240, 1440).
+
+### 47. Porządki po przejściu na skalę tygodniową
+
+Przegląd kodu (2026-12-05) pod kątem rzeczy, których nic już nie używa:
+
+| Co | Dlaczego zbędne | Zmiana |
+|---|---|---|
+| „Pomiary: N” nad wykresem | została po usunięciu procentu czasu „sucho”; sama liczba nic nie mówi (przerwy w pracy widać na wykresie jako luki) | usunięte, podsumowanie = liczba podlań (decyzja 32) |
+| `ileTemu()` w `panel.js` | napisy „X min temu” zniknęły z panelu wcześniej, funkcji nic nie wywoływało | usunięta |
+| `ostatni_cykl` w `/api/status` | panel go nie czyta od decyzji 44; ta sama informacja (czas, odczyt, decyzja) jest w `automat.log` | usunięty z API i `Sterownik` |
+| wiersze `limit_dobowy`, `przerwa_min` w tabeli `ustawienia` | zastąpione przez `limit_tygodniowy` i `przerwa_h` (decyzje 45, 46) | **migracja schematu v2** je kasuje |
+
+- **Migracja zamiast zostawienia wierszy:** `Baza.ustawienia()` i tak pomija nieznane klucze, ale martwe wiersze w bazie mylą przy przeglądaniu jej ręcznie (np. `sqlite3 podlewanie.db "SELECT * FROM ustawienia"`). Migracja idzie tą samą drogą co v1 (decyzja 25): krok `if wersja < 2`, usunięcie wierszy i nowy numer wersji w jednej transakcji — przerwana w połowie nie zostawia bazy w stanie pośrednim. Pomiary i podlania zostają nietknięte.
+- **Skutek:** starsza wersja aplikacji odmówi otwarcia bazy w wersji 2 („Baza pochodzi z nowszej wersji aplikacji”) — powrót do starego kodu na Pi wymaga kopii bazy sprzed aktualizacji.
+- Test `test_migracja_v2_usuwa_stare_ustawienia` tworzy bazę w wersji 1 ze starymi kluczami (jak na Pi) i sprawdza, że po starcie zostały tylko aktualne ustawienia.

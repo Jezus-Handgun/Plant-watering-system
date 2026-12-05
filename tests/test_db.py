@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.db import DOMYSLNE_USTAWIENIA, WERSJA_SCHEMATU, Baza
+from app.db import DOMYSLNE_USTAWIENIA, SCHEMAT_V1, WERSJA_SCHEMATU, Baza
 
 
 @pytest.fixture
@@ -15,6 +15,22 @@ def test_migracja_tworzy_schemat_i_jest_powtarzalna(sciezka):
     Baza(sciezka)  # drugi start nie może próbować tworzyć tabel ponownie
     with sqlite3.connect(sciezka) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == WERSJA_SCHEMATU
+
+
+def test_migracja_v2_usuwa_stare_ustawienia(sciezka):
+    """Baza jak na Pi przed 2026-12-05: stare klucze znikają, pozostałe ustawienia zostają."""
+    with sqlite3.connect(sciezka) as db:
+        db.executescript(f"{SCHEMAT_V1} PRAGMA user_version = 1;")
+        db.executemany(
+            "INSERT INTO ustawienia VALUES (?, ?)",
+            [("limit_dobowy", "5"), ("przerwa_min", "15"), ("czas_podlewania_s", "5")],
+        )
+    baza = Baza(sciezka)
+    with sqlite3.connect(sciezka) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        klucze = {w[0] for w in db.execute("SELECT klucz FROM ustawienia")}
+    assert klucze == {"czas_podlewania_s"}
+    assert baza.ustawienia()["czas_podlewania_s"] == 5
 
 
 def test_baza_z_nowszej_wersji_odrzucona(sciezka):

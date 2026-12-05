@@ -42,7 +42,7 @@ def test_panel_i_pliki_statyczne(klient):
 
 def test_status(klient, sterownik):
     ustaw_sonde(sucho=True)
-    sterownik.krok()
+    assert sterownik.krok() == "przerwa"
     odp = klient.get("/api/status")
     assert odp.status_code == 200
     assert odp.headers["Cache-Control"] == "no-store"
@@ -50,8 +50,6 @@ def test_status(klient, sterownik):
     assert dane["pomiar"]["sucho"] is True
     assert dane["pompka_pracuje"] is False
     assert abs(dane["czas_serwera"] - time.time()) < 5
-    assert dane["ostatni_cykl"]["decyzja"] == "przerwa"
-    assert dane["ostatni_cykl"]["sucho"] is True
     assert dane["przerwa_pozostalo_s"] > 0 and dane["limit_odnowi_sie_za_s"] is None
     assert (dane["czas_podlewania_s"], dane["przerwa_h"], dane["limit_tygodniowy"]) == (3, 4, 3)
 
