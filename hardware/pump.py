@@ -21,15 +21,26 @@ class Pompka:
     def pracuje(self) -> bool:
         return self._przekaznik.is_active
 
+    def kasuj_stop(self) -> None:
+        """Początek nowego podlewania: wcześniejsze zatrzymaj() już nie obowiązuje.
+
+        Osobno od podlej(), żeby „stop” wysłany po kasuj_stop(), ale zanim przekaźnik się
+        włączy (np. w trakcie zapisu do bazy), nie przepadł. Świeża Pompka nie wymaga wywołania.
+        """
+        self._przerwij.clear()
+
     def podlej(self, sekundy: float) -> float:
-        """Włącza pompkę na `sekundy` (0 < s <= MAKS_CZAS_S). Zwraca faktyczny czas pracy."""
+        """Włącza pompkę na `sekundy` (0 < s <= MAKS_CZAS_S). Zwraca faktyczny czas pracy.
+
+        Po zatrzymaj() nie włącza pompki, dopóki nie wywołano kasuj_stop().
+        """
         if not 0 < sekundy <= MAKS_CZAS_S:
             raise ValueError(f"Czas podlewania musi być w zakresie (0, {MAKS_CZAS_S}] s")
-        self._przerwij.clear()
         start = time.monotonic()
         try:
-            self._przekaznik.on()
-            self._przerwij.wait(sekundy)
+            if not self._przerwij.is_set():
+                self._przekaznik.on()
+                self._przerwij.wait(sekundy)
         finally:
             # Wyłączenie także przy wyjątku i Ctrl+C.
             self._przekaznik.off()

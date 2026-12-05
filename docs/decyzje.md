@@ -381,8 +381,26 @@ Przegląd kodu (2026-12-05) pod kątem rzeczy, których nic już nie używa:
 | „Pomiary: N” nad wykresem | została po usunięciu procentu czasu „sucho”; sama liczba nic nie mówi (przerwy w pracy widać na wykresie jako luki) | usunięte, podsumowanie = liczba podlań (decyzja 32) |
 | `ileTemu()` w `panel.js` | napisy „X min temu” zniknęły z panelu wcześniej, funkcji nic nie wywoływało | usunięta |
 | `ostatni_cykl` w `/api/status` | panel go nie czyta od decyzji 44; ta sama informacja (czas, odczyt, decyzja) jest w `automat.log` | usunięty z API i `Sterownik` |
+| kolumna „Błąd” w tabeli podlań | treść wyjątku (np. `RuntimeError(...)`) nic nie mówi użytkownikowi panelu; nieudane podlanie i tak widać jako krótki „Faktyczny czas” | usunięta z panelu; błąd nadal zapisywany w bazie (`podlania.blad`), w `automat.log` i liczony w raporcie `scripts/raport.py` (kolumna „Błędy”) |
 | wiersze `limit_dobowy`, `przerwa_min` w tabeli `ustawienia` | zastąpione przez `limit_tygodniowy` i `przerwa_h` (decyzje 45, 46) | **migracja schematu v2** je kasuje |
 
 - **Migracja zamiast zostawienia wierszy:** `Baza.ustawienia()` i tak pomija nieznane klucze, ale martwe wiersze w bazie mylą przy przeglądaniu jej ręcznie (np. `sqlite3 podlewanie.db "SELECT * FROM ustawienia"`). Migracja idzie tą samą drogą co v1 (decyzja 25): krok `if wersja < 2`, usunięcie wierszy i nowy numer wersji w jednej transakcji — przerwana w połowie nie zostawia bazy w stanie pośrednim. Pomiary i podlania zostają nietknięte.
 - **Skutek:** starsza wersja aplikacji odmówi otwarcia bazy w wersji 2 („Baza pochodzi z nowszej wersji aplikacji”) — powrót do starego kodu na Pi wymaga kopii bazy sprzed aktualizacji.
 - Test `test_migracja_v2_usuwa_stare_ustawienia` tworzy bazę w wersji 1 ze starymi kluczami (jak na Pi) i sprawdza, że po starcie zostały tylko aktualne ustawienia.
+
+### 48. Podlanie przerwane zanikiem zasilania i „stop” przed startem pompki
+
+Wynik przeglądu całego repozytorium (2026-12-05). Dwa rzadkie przypadki brzegowe, oba z konkretnym scenariuszem.
+
+**1. Podlanie przerwane zanikiem zasilania.** Wiersz w `podlania` powstaje przed włączeniem pompki (`czas_pracy_s = NULL` = „w trakcie”), a czas pracy uzupełnia `finally` po wyłączeniu. Zwykłe zamknięcie (`systemctl stop`, SIGTERM) przechodzi przez `finally`, ale wyjęcie wtyczki w trakcie 3-sekundowego podlewania — nie. Wtedy panel pokazywałby „w trakcie” już zawsze.
+- **Rozwiązanie:** przy starcie `Baza` zamyka takie wiersze: `czas_pracy_s = 0`, `blad = 'przerwane (restart)'`. Pompka po starcie na pewno stoi (przekaźnik wyłączony od `initial_value=False`, decyzja 5).
+- Raport (`scripts/raport.py`) liczy je jako błąd — zgodnie z prawdą, podlanie się nie udało.
+- **Alternatywa:** zapisywać wiersz dopiero po podlaniu — odrzucona: panel nie pokazywałby trwającego podlewania, a przy awarii w trakcie nie zostałby żaden ślad.
+
+**2. „Stop” wysłany tuż przed włączeniem pompki.** Kolejność podlewania: zajęcie blokady pompki → zapis do bazy (na karcie SD kilkadziesiąt ms) → `Pompka.podlej()`. Wcześniej `podlej()` na początku kasowało sygnał „stop”, więc „Zatrzymaj” z panelu albo SIGTERM w czasie zapisu do bazy przepadał i pompka pracowała pełny zadany czas.
+- **Rozwiązanie:** sygnał kasuje `Pompka.kasuj_stop()`, wywoływane w `Sterownik._zajmij_pompke()` zaraz po zajęciu blokady — każdy „stop” od tej chwili zatrzymuje to podlewanie, a `podlej()` po „stop” w ogóle nie włącza przekaźnika. „Stop” kliknięty, gdy pompka stała, nie blokuje następnego podlewania.
+- **Wyłączanie aplikacji:** `zamknij()` najpierw ustawia `_koniec`, potem wysyła „stop”. `_zajmij_pompke()` sprawdza `_koniec` *po* `kasuj_stop()`, więc automat, który zdecydował „podlej” tuż przed SIGTERM, już nie zacznie.
+- **Alternatywa:** kasować sygnał dopiero po podlewaniu — odrzucona: „Zatrzymaj” kliknięte przy stojącej pompce anulowałoby następne podlewanie automatu, nawet po kilku godzinach.
+- Skutek był ograniczony (maks. zadany czas, ≤ 10 s), więc zasady bezpieczeństwa nie były złamane — poprawka dotyczy tego, żeby „Zatrzymaj” zawsze działało tak, jak obiecuje.
+
+Testy: `test_start_zamyka_podlanie_przerwane_zanikiem_zasilania`, `test_stop_w_trakcie_zapisu_do_bazy_nie_wlacza_pompki`, `test_stary_stop_nie_blokuje_kolejnego_podlewania`, `test_wylaczanie_aplikacji_nie_zaczyna_podlewania` — każdy sprawdzony przez cofnięcie poprawki (test wtedy nie przechodzi).
