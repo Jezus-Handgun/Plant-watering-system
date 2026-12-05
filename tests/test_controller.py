@@ -144,6 +144,41 @@ def test_krok_podlewa_i_zapisuje_podlanie(sterownik, baza, zegar, bez_czekania):
     assert not sterownik.pompka.pracuje
 
 
+def test_stop_w_trakcie_zapisu_do_bazy_nie_wlacza_pompki(
+    sterownik, baza, zegar, bez_czekania, monkeypatch
+):
+    zacznij = baza.zacznij_podlanie
+
+    def zacznij_i_stop(*args):
+        sterownik.zatrzymaj_pompke()  # „Zatrzymaj”, zanim przekaźnik zdążył się włączyć
+        return zacznij(*args)
+
+    monkeypatch.setattr(baza, "zacznij_podlanie", zacznij_i_stop)
+    ustaw_sonde(sucho=True)
+    zegar.t = PRZERWA
+    assert sterownik.krok() is Decyzja.PODLANO
+    assert bez_czekania == []  # pompka się nie włączyła
+    assert baza.ostatnie_podlanie()["czas_pracy_s"] < 1
+
+
+def test_stary_stop_nie_blokuje_kolejnego_podlewania(sterownik, zegar, bez_czekania):
+    sterownik.zatrzymaj_pompke()  # „Zatrzymaj” kliknięte, gdy pompka stała
+    ustaw_sonde(sucho=True)
+    zegar.t = PRZERWA
+    assert sterownik.krok() is Decyzja.PODLANO
+    assert bez_czekania == [3]
+
+
+def test_wylaczanie_aplikacji_nie_zaczyna_podlewania(sterownik, zegar, bez_czekania):
+    """SIGTERM, gdy automat już zdecydował „podlej”, ale jeszcze nie zajął pompki."""
+    sterownik._koniec.set()  # pierwsze kroki zamknij()
+    sterownik.zatrzymaj_pompke()
+    ustaw_sonde(sucho=True)
+    zegar.t = PRZERWA
+    assert sterownik.krok() is Decyzja.PODLANO
+    assert bez_czekania == []
+
+
 def test_automat_wylaczony_nie_podlewa(sterownik, zegar, bez_czekania):
     sterownik.zmien_ustawienia({"automat_wlaczony": False})
     ustaw_sonde(sucho=True)

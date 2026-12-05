@@ -33,6 +33,17 @@ def test_migracja_v2_usuwa_stare_ustawienia(sciezka):
     assert baza.ustawienia()["czas_podlewania_s"] == 5
 
 
+def test_start_zamyka_podlanie_przerwane_zanikiem_zasilania(sciezka):
+    baza = Baza(sciezka)
+    baza.zakoncz_podlanie(baza.zacznij_podlanie("automat", 3), 3.0, None)
+    baza.zacznij_podlanie("reczne", 5)  # prąd zniknął w trakcie: czas_pracy_s = NULL
+    elementy = Baza(sciezka).historia("podlania", 10)["elementy"]  # restart aplikacji
+    assert [(p["czas_pracy_s"], p["blad"]) for p in elementy] == [
+        (0, "przerwane (restart)"),
+        (3.0, None),  # zakończone podlanie bez zmian
+    ]
+
+
 def test_baza_z_nowszej_wersji_odrzucona(sciezka):
     with sqlite3.connect(sciezka) as db:
         db.execute(f"PRAGMA user_version = {WERSJA_SCHEMATU + 1}")

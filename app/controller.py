@@ -117,7 +117,7 @@ class Sterownik:
         log.info("Pomiar: %s, decyzja: %s", "sucho" if sucho else "mokro", decyzja)
         if decyzja is Decyzja.PODLANO:
             # Ręczne podlewanie właśnie trwa → pomijamy (i tak ustawiło przerwę automatu).
-            if self._blokada_pompki.acquire(blocking=False):
+            if self._zajmij_pompke():
                 self._podlewanie("automat", self.ustawienia["czas_podlewania_s"])
         return decyzja
 
@@ -141,12 +141,25 @@ class Sterownik:
 
     def podlej_recznie(self, sekundy: float) -> bool:
         """Startuje podlewanie w tle. False, gdy pompka już pracuje."""
-        if not self._blokada_pompki.acquire(blocking=False):
+        if not self._zajmij_pompke():
             return False
         self.automat.po_podlaniu_recznym()
         threading.Thread(
             target=self._podlewanie, args=("reczne", sekundy), name="podlewanie", daemon=True
         ).start()
+        return True
+
+    def _zajmij_pompke(self) -> bool:
+        """Blokada pompki dla nowego podlewania. Od tej chwili „stop” przerywa to podlewanie,
+        także zanim przekaźnik się włączy. False: pompka zajęta albo aplikacja się zamyka."""
+        if not self._blokada_pompki.acquire(blocking=False):
+            return False
+        self.pompka.kasuj_stop()
+        # Po kasuj_stop(): zamknij() ustawia _koniec przed zatrzymaj(), więc „stop” wysłany
+        # przed kasuj_stop() jest tu widoczny jako _koniec — bez podlewania przy wyłączaniu.
+        if self._koniec.is_set():
+            self._blokada_pompki.release()
+            return False
         return True
 
     def _podlewanie(self, zrodlo: str, sekundy: float) -> None:

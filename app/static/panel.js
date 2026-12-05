@@ -259,7 +259,7 @@ async function zaladujTabele(dalej = false) {
   for (const p of strona.elementy) {
     const tr = document.createElement("tr");
     const faktyczny = p.czas_pracy_s === null ? "w trakcie" : `${p.czas_pracy_s.toFixed(1)} s`;
-    for (const tekst of [czas(p.czas), ZRODLO[p.zrodlo], `${p.sekundy} s`, faktyczny, p.blad || "—"]) {
+    for (const tekst of [czas(p.czas), ZRODLO[p.zrodlo], `${p.sekundy} s`, faktyczny]) {
       const td = document.createElement("td");
       td.textContent = tekst;
       tr.append(td);
@@ -269,7 +269,7 @@ async function zaladujTabele(dalej = false) {
   if (!dalej && strona.elementy.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 4;
     td.textContent = "Brak podlań.";
     tr.append(td);
     tbody.append(tr);

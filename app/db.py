@@ -50,6 +50,7 @@ class Baza:
     def __init__(self, sciezka: str):
         self.sciezka = sciezka
         self._migruj()
+        self._zamknij_przerwane_podlania()
 
     @contextmanager
     def _polaczenie(self):
@@ -100,6 +101,16 @@ class Baza:
             db.execute(
                 "UPDATE podlania SET czas_pracy_s = ?, blad = ? WHERE id = ?",
                 (czas_pracy_s, blad, id_),
+            )
+
+    def _zamknij_przerwane_podlania(self) -> None:
+        """Przy starcie: podlanie bez czasu pracy przerwał zanik zasilania lub awaria procesu
+        (zwykłe zamknięcie kończy je w finally). Bez tego panel pokazywałby „w trakcie” na zawsze.
+        Przekaźnik po starcie jest wyłączony, więc pompka na pewno nie pracuje."""
+        with self._polaczenie() as db:
+            db.execute(
+                "UPDATE podlania SET czas_pracy_s = 0, blad = 'przerwane (restart)' "
+                "WHERE czas_pracy_s IS NULL"
             )
 
     def czasy_podlan_automatu(self, od: float) -> list[float]:
