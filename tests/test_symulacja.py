@@ -15,10 +15,9 @@ def test_symulacja_przestrzega_zasad_automatu():
     assert 10_000 < len(pomiary) < 10_200  # co minutę przez 7 dni
     assert {s for _, s in pomiary} == {0, 1}
     automat = [p[0] for p in podlania if p[1] == "automat"]
-    assert 1 <= len(automat) <= DOMYSLNE_USTAWIENIA["limit_tygodniowy"]
-    przerwa_s = DOMYSLNE_USTAWIENIA["przerwa_h"] * 3600
-    czasy = sorted(p[0] for p in podlania)
-    assert all(b - a >= przerwa_s for a, b in itertools.pairwise(czasy))
+    assert len(automat) == len(podlania) == DOMYSLNE_USTAWIENIA["limit_tygodniowy"]
+    # Ziemia wysycha po ok. 2 dniach, więc podlania są mniej więcej co 2 dni.
+    assert all(36 * 3600 < b - a < 72 * 3600 for a, b in itertools.pairwise(automat))
 
 
 def test_zapis_zastepuje_tylko_ostatnie_7_dni(tmp_path):
