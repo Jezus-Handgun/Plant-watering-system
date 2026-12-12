@@ -2,7 +2,7 @@ import sqlite3
 from datetime import datetime
 
 from app.db import Baza
-from scripts.raport import jako_markdown, raport
+from scripts.raport import KOLUMNY_PODLAN, jako_markdown, lista_podlan, raport
 
 
 def t(dzien: int, godzina: int, minuta: int = 0) -> float:
@@ -45,6 +45,15 @@ def test_raport_dzienny(tmp_path):
     assert d2["przerwy"] == 1  # odstęp od ostatniego pomiaru poprzedniego dnia
     assert d3["pomiary"] == 0 and d3["bledy"] == 1
     assert jako_markdown(wiersze).count("\n") == 4  # nagłówek + separator + 3 dni
+
+    podlania = lista_podlan(sciezka)
+    assert [(w["odstep_h"], w["do_mokro_min"]) for w in podlania] == [
+        ("—", 2),  # pierwsze podlanie; MOKRO o 10:03
+        (1.0, 60),  # 59 min po poprzednim; następny pomiar (mokro) o 12:00
+        (45.0, "—"),  # po nim nie było już pomiaru „mokro”
+    ]
+    assert podlania[2]["blad"] == "RuntimeError('awaria')"
+    assert jako_markdown(podlania, KOLUMNY_PODLAN).count("\n") == 4
 
 
 def test_raport_pustej_bazy(tmp_path):
