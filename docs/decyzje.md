@@ -418,3 +418,11 @@ Ostrożniejsze wartości domyślne — błędny odczyt sondy nie zaleje rośliny
 - Zakres przerwy (min. 12 h) jest ostrzejszy niż zasada bezpieczeństwa nr 3 (min. 15 min).
 - Zmiana dotyczy domyślnych wartości (nowa baza) i walidacji `PUT /api/settings`. Ustawienia już zapisane w bazie na Pi zostają, więc tam trzeba je zmienić w panelu.
 - Symulacja danych do zrzutów (`scripts/symulacja.py`) ma model gleby dobrany do 3 s i przerwy 4 h, więc test symulacji podaje te wartości jawnie.
+
+### 50. Zmiana nazwy: minimalny odstęp między podlaniami (2026-12-15)
+
+**Co zmieniono:** ustawienie „Przerwa na wsiąkanie” nazywa się teraz **„Minimalny odstęp między podlaniami”** — w panelu (etykieta, opis ustawień, komunikat „Następne podlanie możliwe od …”), w komentarzach, README i CLAUDE.md. Zakres w panelu i walidacji API: **12–72 h** (było 12–168 h), domyślnie **12 h** (było 24 h). Klucz `przerwa_h`, baza, API i logika automatu bez zmian; nazwy w kodzie (`przerwa_s`, `Decyzja.PRZERWA`, `przerwa_pozostalo_s`) też zostają.
+
+**Dlaczego:** woda wsiąka w glebę w kilka minut, a ustawienie liczone w godzinach służy czemu innemu — chroni przed zalaniem rośliny, gdy woda nie dojdzie do sondy albo sonda ciągle pokazuje SUCHO (np. sonda w suchym miejscu doniczki, próg potencjometru za wysoko). Automat podlewa wtedy najwyżej raz na ten odstęp. Stara nazwa sugerowała inny cel i trudno byłoby ją obronić.
+
+**Alternatywa odrzucona — przejście na minuty** (krótka przerwa na faktyczne wsiąkanie + osobna ochrona przed zalaniem): wymagałoby zmiany bazy (migracja), API, panelu i testów, a przy jednej doniczce i limicie tygodniowym nic by nie dało — jedno ustawienie w godzinach spełnia oba cele.

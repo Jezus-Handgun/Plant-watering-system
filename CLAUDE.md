@@ -49,7 +49,7 @@ Repozytorium: https://github.com/Jezus-Handgun/Automated-watering-device
 To wcześniejsza wersja projektu: **Flask**, SQLite, panel webowy, ADC **MCP3008**, przepływomierz Halla, zawór, czujnik pływakowy, przekaźnik, Docker. Zakłada **dużo więcej elektroniki, niż faktycznie mamy**.
 
 Jak z niego korzystać:
-- **Wzorować się** na: wyglądzie i układzie panelu (frontend), projekcie API (`/api/status`, `/api/water`, `/api/stop`, historia z paginacją), zasadach bezpieczeństwa (limit czasu, dzienny budżet podlewania, przerwa na wsiąkanie, histereza, tryb symulacji), testach z mockami.
+- **Wzorować się** na: wyglądzie i układzie panelu (frontend), projekcie API (`/api/status`, `/api/water`, `/api/stop`, historia z paginacją), zasadach bezpieczeństwa (limit czasu, dzienny budżet podlewania, minimalny odstęp między podlaniami, histereza, tryb symulacji), testach z mockami.
 - Stary projekt też jest we **Flasku**, więc fragmenty backendu (struktura aplikacji, `create_app()`, obsługa SQLite, migracje, endpointy, testy) można **przenosić wybiórczo**, upraszczając je.
 - **Nie przenosić** kodu obsługi sprzętu, którego nie mamy (MCP3008, przepływomierz, zawór, pływak) ani ustawień z nim związanych. Uwaga: stary kod przekaźnika zakładał inną logikę niż nasz moduł — obsługę pompki piszemy od nowa według sekcji „Połączenia”. Nie kopiować całego repozytorium hurtem — każdy przeniesiony moduł ma być zrozumiały i potrzebny.
 - Przy przenoszeniu pomysłu zapisz w `docs/decyzje.md`, co wzięto ze starego projektu, a co uproszczono i dlaczego.
@@ -83,7 +83,7 @@ Ruff + testy z atrapami       ── ssh raspi@raspi.local "..." ──▶  test
   zamyka tylko klienta SSH, a skrypt na Pi działa dalej i trzyma GPIO — „GPIO busy”)
 - **Usługa `podlewanie` jest zainstalowana i działa od startu Pi (od 2026-11-09) — to ona trzyma GPIO17 i GPIO27.**
 - **Pompka jest wpięta na stałe (od 2026-11-12):** przy włączonym automacie i suchej sondzie usługa sama ją
-  uruchamia (co ≥ 4 h — przerwa na wsiąkanie, maks. 3 ×/tydzień — limit tygodniowy w panelu, decyzja 45). Przed pracą przy pompce wyłączyć automat w panelu albo zatrzymać usługę. Przed skryptami testowymi
+  uruchamia (co ≥ 12 h — minimalny odstęp między podlaniami, chroni przed zalaniem przy błędnym odczycie sondy; maks. 7 ×/tydzień — limit tygodniowy w panelu; decyzje 45, 49, 50). Przed pracą przy pompce wyłączyć automat w panelu albo zatrzymać usługę. Przed skryptami testowymi
   `sudo systemctl stop podlewanie`, po nich `sudo systemctl start podlewanie` (szczegóły: `docs/obrona.md`).
 - Na Pi była włączona stara usługa `usb-off.service` (wyłącza zasilanie wszystkich portów USB przy starcie,
   pozostałość po odrzuconym `uhubctl`) — **wyłączona** (decyzja 37).
@@ -204,7 +204,7 @@ Pompka wpięta wtykiem USB-A (kabel nietknięty) do **HW-766** (płytka z gniazd
 
 1. **Nigdy nie włączaj pompki bez potwierdzenia od użytkownika**, że pompka jest w wodzie, a wąż skierowany do naczynia/zlewu. Pompka na sucho się przegrzewa.
 2. Każde włączenie pompki: **`try/finally` z wyłączeniem** w `finally`, oraz **twardy limit czasu** (domyślnie max 10 s na jedno podlewanie).
-3. Między podlewaniami minimalna przerwa (co najmniej 15 min; w aplikacji 1–24 h, domyślnie 4 h), żeby nie zalać rośliny przy błędnym odczycie.
+3. Minimalny odstęp między podlaniami (co najmniej 15 min; w aplikacji 12–72 h, domyślnie 12 h), żeby nie zalać rośliny, gdy woda nie dojdzie do sondy albo sonda błędnie pokazuje „sucho”.
 4. Nie proponuj zmian w okablowaniu przy włączonym Pi. Każda zmiana kabli: najpierw `sudo shutdown -h now` i odłączenie zasilania.
 5. Nigdy nie sugeruj podłączenia VCC sondy do 5 V (pin 2/4) — wyjście DO uszkodziłoby GPIO.
 6. Nie podłączaj IN przekaźnika do GPIO z pominięciem diody LED.

@@ -9,7 +9,7 @@ from hardware.pump import Pompka
 from hardware.sensor import Sonda
 
 PRZERWA = 4 * 3600  # przerwa w testach samego Automatu
-PRZERWA_STEROWNIKA = 24 * 3600  # domyślna przerwa Sterownika (przerwa_h = 24)
+PRZERWA_STEROWNIKA = 12 * 3600  # domyślny odstęp Sterownika (przerwa_h = 12)
 
 
 class Zegar:
@@ -135,7 +135,7 @@ def test_krok_zapisuje_pomiar(sterownik, baza):
 
 def test_krok_podlewa_i_zapisuje_podlanie(sterownik, baza, zegar, bez_czekania):
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA_STEROWNIKA - 1  # przerwa_h = 24 h (pilnuje przeliczenia h → s)
+    zegar.t = PRZERWA_STEROWNIKA - 1  # przerwa_h = 12 h (pilnuje przeliczenia h → s)
     assert sterownik.krok() is Decyzja.PRZERWA
     zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.PODLANO

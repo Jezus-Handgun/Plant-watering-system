@@ -89,7 +89,7 @@ async function odswiezStatus() {
     ? `Ostatnie podlanie: ${czas(p.czas)} (${ZRODLO[p.zrodlo]})`
     : "Jeszcze nie podlewano.";
   $("czasPodlewania").textContent = `Czas podlewania: ${s.czas_podlewania_s} s`;
-  $("przerwa").textContent = `Przerwa na wsiąkanie: ${s.przerwa_h} h`;
+  $("przerwa").textContent = `Minimalny odstęp między podlaniami: ${s.przerwa_h} h`;
   $("limitTygodniowy").textContent = `Limit podlań na tydzień: ${s.limit_tygodniowy}`;
 
   // Nowe podlanie albo koniec pracy pompki → odśwież historię i tabelę.
@@ -109,7 +109,7 @@ function planAutomatu(s) {
     const min = Math.ceil(s.przerwa_pozostalo_s / 60);
     const zostalo =
       min >= 60 ? `${Math.floor(min / 60)} h` + (min % 60 ? ` ${min % 60} min` : "") : `${min} min`;
-    return `Przerwa na wsiąkanie do ${koniec} (jeszcze ${zostalo})`;
+    return `Następne podlanie możliwe od ${koniec} (jeszcze ${zostalo})`;
   }
   if (s.limit_odnowi_sie_za_s !== null) {
     const t = teraz() + s.limit_odnowi_sie_za_s; // do 7 dni naprzód — z datą, nie tylko godziną
