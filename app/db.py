@@ -39,7 +39,7 @@ CREATE TABLE ustawienia (
 DOMYSLNE_USTAWIENIA = {
     "automat_wlaczony": True,
     "czas_podlewania_s": 1,
-    "przerwa_h": 24,
+    "przerwa_h": 12,
     "limit_tygodniowy": 7,
 }
 

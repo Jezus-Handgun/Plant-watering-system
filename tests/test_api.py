@@ -51,7 +51,7 @@ def test_status(klient, sterownik):
     assert dane["pompka_pracuje"] is False
     assert abs(dane["czas_serwera"] - time.time()) < 5
     assert dane["przerwa_pozostalo_s"] > 0 and dane["limit_odnowi_sie_za_s"] is None
-    assert (dane["czas_podlewania_s"], dane["przerwa_h"], dane["limit_tygodniowy"]) == (1, 24, 7)
+    assert (dane["czas_podlewania_s"], dane["przerwa_h"], dane["limit_tygodniowy"]) == (1, 12, 7)
 
 
 def test_status_czyta_sonde_na_zywo_bez_kroku_automatu(klient):
@@ -124,7 +124,7 @@ def test_ustawienia_odczyt_i_zmiana(klient, sterownik):
         {},
         {"nieznane": 1},
         {"przerwa_h": 11},
-        {"przerwa_h": 169},
+        {"przerwa_h": 73},
         {"czas_podlewania_s": 11},
         {"limit_tygodniowy": True},
         {"automat_wlaczony": 1},

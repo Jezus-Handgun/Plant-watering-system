@@ -2,8 +2,8 @@
 
 Pomiary co minutę i podlania wynikają z prostego modelu gleby: po podlaniu (3 s, ~83 ml)
 ziemia jest mokra i wysycha w około 2 dni, w dzień szybciej niż w nocy. O podlaniach decyduje
-prawdziwa klasa Automat, więc przerwa na wsiąkanie i limit tygodniowy są zachowane tak samo
-jak w działającym systemie. Wychodzą 3 podlania automatu, mniej więcej co 2 dni.
+prawdziwa klasa Automat, więc minimalny odstęp między podlaniami i limit tygodniowy są
+zachowane tak samo jak w działającym systemie. Wychodzą 3 podlania automatu, mniej więcej co 2 dni.
 
 Przed pierwszym zapisem robi kopię bazy (<baza>.kopia, kolejne uruchomienia jej nie
 nadpisują), potem zastępuje pomiary i podlania z ostatnich 7 dni.

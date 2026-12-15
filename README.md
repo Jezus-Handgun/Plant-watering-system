@@ -186,7 +186,8 @@ Dzięki temu start nie potrzebuje internetu. Po awarii usługa uruchamia się po
 ## Zabezpieczenia
 
 - jedno podlewanie trwa najwyżej 10 s, pompka jest wyłączana w bloku `finally`, także przy błędzie,
-- po każdym podlaniu automat czeka na wsiąknięcie wody (domyślnie 24 h, w panelu 12–168 h),
+- minimalny odstęp między podlaniami (domyślnie 12 h, w panelu 12–72 h) chroni przed zalaniem rośliny,
+  gdy woda nie dojdzie do sondy albo sonda błędnie pokazuje SUCHO: automat podlewa najwyżej raz na ten odstęp,
 - automat może podlać najwyżej określoną liczbę razy w tygodniu (domyślnie 7, w panelu 1–14),
   licznik jest w bazie, więc restart go nie zeruje,
 - po starcie aplikacji automat najpierw odczekuje przerwę, więc częste restarty nie powodują

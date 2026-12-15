@@ -19,7 +19,7 @@ TYDZIEN_S = 7 * 24 * 60 * 60
 class Decyzja(StrEnum):
     WYLACZONY = "automat wyłączony"
     MOKRO = "mokro"
-    PRZERWA = "przerwa"  # sucho, ale za krótko od ostatniego podlania (woda wsiąka)
+    PRZERWA = "przerwa"  # sucho, ale nie minął minimalny odstęp (ochrona przed zalaniem)
     LIMIT = "limit"  # sucho, ale wyczerpany limit podlań automatu na tydzień
     PODLANO = "podlano"
 
@@ -62,7 +62,7 @@ class Automat:
             return Decyzja.PODLANO
 
     def przerwa_pozostalo_s(self) -> float:
-        """Ile sekund jeszcze trwa przerwa na wsiąkanie (0 = przerwa minęła)."""
+        """Ile sekund zostało do końca minimalnego odstępu między podlaniami (0 = minął)."""
         return max(0.0, self._ostatnie_podlanie + self.przerwa_s - self._zegar())
 
     def limit_odnowi_sie_za_s(self) -> float | None:
@@ -74,7 +74,7 @@ class Automat:
             return self._podlania[-self.limit_tygodniowy] + TYDZIEN_S - self._zegar()
 
     def po_podlaniu_recznym(self) -> None:
-        # Ręczne podlanie nie wlicza się do limitu automatu, ale woda musi wsiąknąć.
+        # Ręczne podlanie nie wlicza się do limitu automatu, ale liczy się do minimalnego odstępu.
         self._ostatnie_podlanie = self._zegar()
 
 
