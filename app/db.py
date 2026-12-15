@@ -38,9 +38,9 @@ CREATE TABLE ustawienia (
 
 DOMYSLNE_USTAWIENIA = {
     "automat_wlaczony": True,
-    "czas_podlewania_s": 3,
-    "przerwa_h": 4,
-    "limit_tygodniowy": 3,
+    "czas_podlewania_s": 1,
+    "przerwa_h": 24,
+    "limit_tygodniowy": 7,
 }
 
 TABELE_HISTORII = ("pomiary", "podlania")

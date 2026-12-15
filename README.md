@@ -47,8 +47,8 @@ uv run ruff check .
 ## Zabezpieczenia automatu
 
 - jedno podlewanie trwa maks. 10 s (pompka wyłączana w `finally`, także przy błędzie),
-- po każdym podlaniu przerwa na wsiąkanie (domyślnie 4 h),
-- limit podlań automatu na tydzień (domyślnie 3), zapisany w bazie — restart go nie zeruje,
+- po każdym podlaniu przerwa na wsiąkanie (domyślnie 24 h, zakres 12–168 h),
+- limit podlań automatu na tydzień (domyślnie 7, zakres 1–14), zapisany w bazie — restart go nie zeruje,
 - odłączona sonda czyta się jako MOKRO, więc awaria sondy nie powoduje podlewania.
 
 ## Dokumentacja

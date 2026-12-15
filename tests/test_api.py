@@ -51,7 +51,7 @@ def test_status(klient, sterownik):
     assert dane["pompka_pracuje"] is False
     assert abs(dane["czas_serwera"] - time.time()) < 5
     assert dane["przerwa_pozostalo_s"] > 0 and dane["limit_odnowi_sie_za_s"] is None
-    assert (dane["czas_podlewania_s"], dane["przerwa_h"], dane["limit_tygodniowy"]) == (3, 4, 3)
+    assert (dane["czas_podlewania_s"], dane["przerwa_h"], dane["limit_tygodniowy"]) == (1, 24, 7)
 
 
 def test_status_czyta_sonde_na_zywo_bez_kroku_automatu(klient):
@@ -107,13 +107,13 @@ def test_reczne_podlanie_wstrzymuje_automat(klient, sterownik, monkeypatch):
 
 
 def test_ustawienia_odczyt_i_zmiana(klient, sterownik):
-    assert klient.get("/api/settings").get_json()["limit_tygodniowy"] == 3
-    zmiany = {"limit_tygodniowy": 2, "przerwa_h": 2, "automat_wlaczony": False}
+    assert klient.get("/api/settings").get_json()["limit_tygodniowy"] == 7
+    zmiany = {"limit_tygodniowy": 2, "przerwa_h": 12, "automat_wlaczony": False}
     odp = klient.put("/api/settings", json=zmiany)
     assert odp.status_code == 200
     assert odp.get_json()["limit_tygodniowy"] == 2
     assert sterownik.automat.limit_tygodniowy == 2
-    assert sterownik.automat.przerwa_s == 2 * 3600
+    assert sterownik.automat.przerwa_s == 12 * 3600
     assert klient.get("/api/settings").get_json()["automat_wlaczony"] is False
 
 
@@ -123,8 +123,8 @@ def test_ustawienia_odczyt_i_zmiana(klient, sterownik):
         None,
         {},
         {"nieznane": 1},
-        {"przerwa_h": 0},
-        {"przerwa_h": 25},
+        {"przerwa_h": 11},
+        {"przerwa_h": 169},
         {"czas_podlewania_s": 11},
         {"limit_tygodniowy": True},
         {"automat_wlaczony": 1},
@@ -133,7 +133,7 @@ def test_ustawienia_odczyt_i_zmiana(klient, sterownik):
 )
 def test_ustawienia_odrzuca_niepoprawne(klient, tresc):
     assert klient.put("/api/settings", json=tresc).status_code == 400
-    assert klient.get("/api/settings").get_json()["limit_tygodniowy"] == 3  # nic nie zapisano
+    assert klient.get("/api/settings").get_json()["limit_tygodniowy"] == 7  # nic nie zapisano
 
 
 def test_historia_parametry(klient, sterownik):

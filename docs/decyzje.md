@@ -404,3 +404,17 @@ Wynik przeglądu całego repozytorium (2026-12-05). Dwa rzadkie przypadki brzego
 - Skutek był ograniczony (maks. zadany czas, ≤ 10 s), więc zasady bezpieczeństwa nie były złamane — poprawka dotyczy tego, żeby „Zatrzymaj” zawsze działało tak, jak obiecuje.
 
 Testy: `test_start_zamyka_podlanie_przerwane_zanikiem_zasilania`, `test_stop_w_trakcie_zapisu_do_bazy_nie_wlacza_pompki`, `test_stary_stop_nie_blokuje_kolejnego_podlewania`, `test_wylaczanie_aplikacji_nie_zaczyna_podlewania` — każdy sprawdzony przez cofnięcie poprawki (test wtedy nie przechodzi).
+
+### 49. Nowe domyślne ustawienia i zakresy (2026-12-15)
+
+Ostrożniejsze wartości domyślne — błędny odczyt sondy nie zaleje rośliny, a pojedyncze podlanie jest małe (1 s ≈ 28 ml).
+
+| Ustawienie | Było (domyślnie / zakres) | Jest (domyślnie / zakres) |
+|---|---|---|
+| `czas_podlewania_s` | 3 s / 1–10 s | **1 s** / 1–10 s (bez zmian zakresu) |
+| `przerwa_h` | 4 h / 1–24 h | **24 h** / **12–168 h** |
+| `limit_tygodniowy` | 3 / 1–20 | **7** / **1–14** |
+
+- Zakres przerwy (min. 12 h) jest ostrzejszy niż zasada bezpieczeństwa nr 3 (min. 15 min).
+- Zmiana dotyczy domyślnych wartości (nowa baza) i walidacji `PUT /api/settings`. Ustawienia już zapisane w bazie na Pi zostają, więc tam trzeba je zmienić w panelu.
+- Symulacja danych do zrzutów (`scripts/symulacja.py`) ma model gleby dobrany do 3 s i przerwy 4 h, więc test symulacji podaje te wartości jawnie.
