@@ -8,7 +8,8 @@ from hardware.fake import ustaw_sonde
 from hardware.pump import Pompka
 from hardware.sensor import Sonda
 
-PRZERWA = 4 * 3600  # domyślna przerwa Sterownika (przerwa_h = 4)
+PRZERWA = 4 * 3600  # przerwa w testach samego Automatu
+PRZERWA_STEROWNIKA = 24 * 3600  # domyślna przerwa Sterownika (przerwa_h = 24)
 
 
 class Zegar:
@@ -134,11 +135,11 @@ def test_krok_zapisuje_pomiar(sterownik, baza):
 
 def test_krok_podlewa_i_zapisuje_podlanie(sterownik, baza, zegar, bez_czekania):
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA - 1  # przerwa_h = 4 → automat czeka 4 h (pilnuje przeliczenia h → s)
+    zegar.t = PRZERWA_STEROWNIKA - 1  # przerwa_h = 24 h (pilnuje przeliczenia h → s)
     assert sterownik.krok() is Decyzja.PRZERWA
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.PODLANO
-    assert bez_czekania == [3]
+    assert bez_czekania == [1]
     podlanie = baza.ostatnie_podlanie()
     assert podlanie["zrodlo"] == "automat" and podlanie["blad"] is None
     assert not sterownik.pompka.pracuje
@@ -155,7 +156,7 @@ def test_stop_w_trakcie_zapisu_do_bazy_nie_wlacza_pompki(
 
     monkeypatch.setattr(baza, "zacznij_podlanie", zacznij_i_stop)
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.PODLANO
     assert bez_czekania == []  # pompka się nie włączyła
     assert baza.ostatnie_podlanie()["czas_pracy_s"] < 1
@@ -164,9 +165,9 @@ def test_stop_w_trakcie_zapisu_do_bazy_nie_wlacza_pompki(
 def test_stary_stop_nie_blokuje_kolejnego_podlewania(sterownik, zegar, bez_czekania):
     sterownik.zatrzymaj_pompke()  # „Zatrzymaj” kliknięte, gdy pompka stała
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.PODLANO
-    assert bez_czekania == [3]
+    assert bez_czekania == [1]
 
 
 def test_wylaczanie_aplikacji_nie_zaczyna_podlewania(sterownik, zegar, bez_czekania):
@@ -174,7 +175,7 @@ def test_wylaczanie_aplikacji_nie_zaczyna_podlewania(sterownik, zegar, bez_czeka
     sterownik._koniec.set()  # pierwsze kroki zamknij()
     sterownik.zatrzymaj_pompke()
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.PODLANO
     assert bez_czekania == []
 
@@ -182,7 +183,7 @@ def test_wylaczanie_aplikacji_nie_zaczyna_podlewania(sterownik, zegar, bez_czeka
 def test_automat_wylaczony_nie_podlewa(sterownik, zegar, bez_czekania):
     sterownik.zmien_ustawienia({"automat_wlaczony": False})
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     assert sterownik.krok() is Decyzja.WYLACZONY
     assert bez_czekania == []
 
@@ -193,7 +194,7 @@ def test_awaria_pompki_zapisana_i_bez_ponawiania(sterownik, baza, zegar, monkeyp
 
     monkeypatch.setattr(sterownik.pompka._przerwij, "wait", awaria)
     ustaw_sonde(sucho=True)
-    zegar.t = PRZERWA
+    zegar.t = PRZERWA_STEROWNIKA
     sterownik.krok()
     assert "awaria" in baza.ostatnie_podlanie()["blad"]
     assert not sterownik.pompka.pracuje
@@ -207,7 +208,7 @@ def test_restart_nie_zeruje_limitu(baza, zegar):
     nowy = Sterownik(Sonda(liczba_odczytow=1), Pompka(), baza, zegar=zegar)
     try:
         ustaw_sonde(sucho=True)
-        zegar.t = PRZERWA
+        zegar.t = PRZERWA_STEROWNIKA
         assert nowy.krok() is Decyzja.LIMIT
     finally:
         nowy.zamknij()
