@@ -281,7 +281,7 @@ Na Pi znaleziono włączoną usługę z wcześniejszych prób, która przy starc
 
 Zaobserwowane 2026-11-09 (`docs/testy.md`): Pi bez RTC startuje z czasem z chwili ostatniego wyłączenia, a poprawia go dopiero synchronizacja NTP (przez internet). Na hotspocie Pi internetu nie ma, więc zegar Pi i laptopa mogą się różnić o godziny — panel pokazywałby świeży pomiar jako „5 h temu”, a wykres 24 h byłby pusty. `/api/status` zwraca `czas_serwera`, panel wylicza przesunięcie zegarów i liczy okno wykresu oraz godziny z planu automatu (koniec przerwy, odnowienie limitu) według zegara Pi. Godziny w panelu pozostają godzinami Pi (mogą być przesunięte), ale zależności czasowe są poprawne.
 
-### 40. Raport z testów długoterminowych (`scripts/raport.py`)
+### 40. Raport z bazy (`scripts/raport.py`)
 
 Podsumowanie każdego dnia jednym zapytaniem SQL na tabelę (`GROUP BY` po dacie lokalnej, funkcja okna `LAG` do wykrywania przerw w pracy > 5 min). Baza otwierana tylko do odczytu (`mode=ro`), więc raport nie koliduje z działającą usługą (tryb WAL). Wynik jako tabela Markdown — bezpośrednio do `docs/testy.md`.
 
@@ -355,7 +355,7 @@ Zmiana założeń (2026-12-05): roślinę ocenia się w skali tygodnia, nie doby
 - **Stare ustawienie:** zapis `limit_dobowy` w bazie na Pi usuwa migracja schematu do wersji 2 (decyzja 47) — po aktualizacji obowiązuje domyślne 3.
 - **Wykres:** tydzień pomiarów co minutę to ok. 10 tys. wierszy, czyli ok. 21 stron po 500 z `/api/history/pomiary`. Wystarcza dla sieci lokalnej, dlatego API zostało bez zmian; panel pobiera historię rzadziej (co 5 min), bo minuta na skali 7 dni to ułamek piksela.
 - **Alternatywa:** zwracać z API tylko zmiany stanu (sucho↔mokro) zamiast wszystkich pomiarów — mniej danych, ale nowe zapytanie i inna logika rysowania luk; odrzucona na razie jako niepotrzebna przy tej ilości danych.
-- **Bez zmian:** przerwa na wsiąkanie (15 min – 24 h; w godzinach od decyzji 46) i raport dzienny `scripts/raport.py` (tabela dzień po dniu z testu długoterminowego).
+- **Bez zmian:** przerwa na wsiąkanie (15 min – 24 h; w godzinach od decyzji 46) i raport dzienny `scripts/raport.py` (tabela dzień po dniu).
 
 ### 46. Przerwa na wsiąkanie w godzinach, domyślnie 4 h
 
