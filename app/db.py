@@ -74,7 +74,7 @@ class Baza:
                 # Schemat i numer wersji w jednej transakcji: awaria w połowie nic nie zmienia.
                 db.executescript(f"BEGIN; {SCHEMAT_V1} PRAGMA user_version = 1; COMMIT;")
             if wersja < 2:
-                # Ustawienia zastąpione 2026-12-05 (decyzje 45 i 46): limit_tygodniowy, przerwa_h.
+                # Ustawienia zastąpione 2026-12-05 przez: limit_tygodniowy, przerwa_h.
                 db.executescript(
                     "BEGIN; DELETE FROM ustawienia WHERE klucz IN ('limit_dobowy', 'przerwa_min');"
                     " PRAGMA user_version = 2; COMMIT;"

@@ -1,4 +1,4 @@
-"""Kalibracja pompki: jedno podlanie o zadanym czasie, wynik (ml) mierzysz miarką.
+"""Kalibracja pompki: jedno podlanie o zadanym czasie, ilość wody (ml) mierzy się wagą lub miarką.
 
 Uruchomienie na Pi (z katalogu projektu):
     uv run python -m scripts.kalibracja_pompki 5
@@ -31,7 +31,7 @@ def main() -> None:
     pompka = Pompka()
     try:
         czas = pompka.podlej(sekundy)
-        print(f"Pompka pracowała {czas:.2f} s. Zmierz ilość wody i zapisz w docs/testy.md.")
+        print(f"Pompka pracowała {czas:.2f} s. Ilość wody należy zmierzyć wagą lub miarką.")
     finally:
         pompka.close()
 

@@ -11,7 +11,7 @@ api = Blueprint("api", __name__, url_prefix="/api")
 ZAKRESY_USTAWIEN = {
     "automat_wlaczony": (bool, None, None),
     "czas_podlewania_s": (int, 1, MAKS_CZAS_S),
-    "przerwa_h": (int, 12, 72),  # zasada bezpieczeństwa nr 3: min. 15 min (tu min. 12 h)
+    "przerwa_h": (int, 12, 72),  # min. 12 h, ochrona przed zalaniem rośliny
     "limit_tygodniowy": (int, 1, 14),
 }
 

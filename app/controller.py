@@ -193,7 +193,7 @@ class Sterownik:
 
     def status(self) -> dict:
         return {
-            # Zegar Pi: bez internetu (hotspot na obronie) może być cofnięty — panel liczy
+            # Zegar Pi: bez internetu (np. hotspot) może być cofnięty — panel liczy
             # okno wykresu i godziny z planu automatu względem niego, a nie zegara laptopa.
             "czas_serwera": time.time(),
             # Odczyt sondy na żywo przy każdym zapytaniu (panel pyta co 2 s). Do bazy i na wykres

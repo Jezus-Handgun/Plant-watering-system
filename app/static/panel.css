@@ -1,5 +1,5 @@
-/* Wygląd wzorowany na panelu ze starego projektu (ciemny turkus, karty, akcenty).
-   Bez zewnętrznych czcionek — panel musi działać bez internetu (hotspot na obronie). */
+/* Wygląd panelu: ciemny turkus, karty, akcenty.
+   Bez zewnętrznych czcionek — panel musi działać bez internetu. */
 :root {
   --bg-1: #0b2025;
   --bg-2: #132a2f;

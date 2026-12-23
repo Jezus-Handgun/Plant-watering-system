@@ -1,6 +1,7 @@
 [project]
 name = "plant-watering-system"
 version = "0.1.0"
+description = "Automatyczny system nawadniania roślin z aplikacją webową oparty na Raspberry Pi"
 requires-python = ">=3.13"
 dependencies = [
     "flask>=3.1.3",

@@ -6,7 +6,7 @@ import time
 from gpiozero import OutputDevice
 
 PIN_PRZEKAZNIKA = 27
-MAKS_CZAS_S = 10  # twardy limit jednego podlewania (zasada bezpieczeństwa nr 2)
+MAKS_CZAS_S = 10  # twardy limit jednego podlewania
 
 
 class Pompka:

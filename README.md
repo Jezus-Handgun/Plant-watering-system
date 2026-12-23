@@ -14,9 +14,9 @@ Repozytorium zawiera oprogramowanie do projektu dyplomowego (praca inżynierska)
 ## Opis systemu
 
 System działa na Raspberry Pi 4. Co minutę sprawdza, czy gleba jest sucha. Jeśli tak, włącza
-pompkę na kilka sekund i ją wyłącza. Aplikacja webowa pokazuje aktualny stan gleby, historię
-pomiarów i podlań z ostatnich 7 dni. Z panelu można też podlać roślinę ręcznie, zatrzymać pompkę
-i zmienić ustawienia automatu.
+pompkę na ustawiony czas (domyślnie 1 s) i ją wyłącza. Aplikacja webowa pokazuje aktualny stan
+gleby, historię pomiarów i podlań z ostatnich 7 dni. Z panelu można też podlać roślinę ręcznie,
+zatrzymać pompkę i zmienić ustawienia automatu.
 
 Sonda daje tylko dwa stany: SUCHO albo MOKRO. Próg ustawia się potencjometrem na module
 komparatora. Odczyt blisko progu potrafi skakać, dlatego program robi kilka odczytów pod rząd
@@ -94,10 +94,10 @@ hardware/       obsługa sprzętu, niezależna od Flaska
   sensor.py     sonda (GPIO17, odczyt większościowy)
   pump.py       pompka przez przekaźnik (GPIO27, limit czasu)
   fake.py       tryb symulacji: atrapy pinów do testów i pracy bez Pi
-scripts/        skrypty uruchamiane na Pi (test sondy, kalibracja pompki, raport)
+scripts/        skrypty: test sondy, kalibracja pompki, raport
 tests/          testy pytest na atrapach, bez sprzętu
 systemd/        plik usługi uruchamiającej aplikację przy starcie Pi
-docs/           decyzje projektowe i wyniki testów
+docs/           wyniki testów sprzętu i kalibracji pompki
 run.py          start aplikacji
 ```
 
@@ -110,11 +110,9 @@ trzeba doinstalować pakiety do zbudowania biblioteki `lgpio`:
 sudo apt-get install swig liblgpio-dev
 ```
 
-Pobranie kodu i instalacja zależności:
+Po rozpakowaniu archiwum instalację zależności uruchamia się w katalogu projektu:
 
 ```bash
-git clone https://github.com/Jezus-Handgun/Plant-watering-system.git plant-watering-system
-cd plant-watering-system
 uv sync
 ```
 
@@ -151,7 +149,9 @@ Dane zapisują się w `instance/podlewanie.db`, a log automatu w `automat.log`.
 ### Usługa systemd
 
 Aby aplikacja uruchamiała się razem z Pi, instaluje się ją jako usługę `podlewanie`
-(jednorazowo, z katalogu projektu):
+(jednorazowo, z katalogu projektu).
+Plik usługi zakłada użytkownika `raspi` i katalog `/home/raspi/plant-watering-system`.
+Przy innych nazwach trzeba go poprawić.
 
 ```bash
 sudo cp systemd/podlewanie.service /etc/systemd/system/
@@ -167,7 +167,6 @@ Przydatne polecenia:
 | Logi na żywo | `journalctl -u podlewanie -f` |
 | Zatrzymanie | `sudo systemctl stop podlewanie` |
 | Start | `sudo systemctl start podlewanie` |
-| Aktualizacja kodu | `git pull && ~/.local/bin/uv sync && sudo systemctl restart podlewanie` |
 
 Usługa uruchamia Pythona z `.venv` projektu (`.venv/bin/python run.py`), a nie przez `uv run`.
 Dzięki temu start nie potrzebuje internetu. Po awarii usługa uruchamia się ponownie po 10 s.
@@ -190,7 +189,7 @@ Dzięki temu start nie potrzebuje internetu. Po awarii usługa uruchamia się po
   gdy woda nie dojdzie do sondy albo sonda błędnie pokazuje SUCHO: automat podlewa najwyżej raz na ten odstęp,
 - automat może podlać najwyżej określoną liczbę razy w tygodniu (domyślnie 7, w panelu 1–14),
   licznik jest w bazie, więc restart go nie zeruje,
-- po starcie aplikacji automat najpierw odczekuje przerwę, więc częste restarty nie powodują
+- po starcie aplikacji automat najpierw odczekuje minimalny odstęp, więc częste restarty nie powodują
   wielokrotnego podlewania,
 - odłączona sonda czyta się jako MOKRO, więc awaria sondy nie włącza pompki,
 - przy starcie Pi i po zamknięciu programu przekaźnik jest wyłączony (pompka nie rusza sama).
@@ -219,7 +218,7 @@ a potem uruchomić z powrotem (`sudo systemctl start podlewanie`).
 | Skrypt | Co robi |
 |---|---|
 | `uv run python -m scripts.test_sondy` | co sekundę wypisuje odczyt sondy (surowy i większościowy), Ctrl+C kończy |
-| `uv run python -m scripts.kalibracja_pompki 5` | włącza pompkę na podaną liczbę sekund (max 10), ilość wody mierzy się miarką |
+| `uv run python -m scripts.kalibracja_pompki 5` | włącza pompkę na podaną liczbę sekund (max 10), ilość wody mierzy się wagą lub miarką |
 | `uv run python -m scripts.raport` | raport z bazy: podsumowanie każdego dnia i lista podlań w formacie Markdown |
 
 Przed kalibracją skrypt pyta, czy pompka jest w wodzie, a wąż skierowany do naczynia.
@@ -230,5 +229,4 @@ Domyślnie czyta `instance/podlewanie.db`, inną bazę podaje się jako argument
 
 ## Dokumentacja
 
-- [docs/decyzje.md](docs/decyzje.md): decyzje projektowe, rozważane alternatywy i uzasadnienie wyboru,
 - [docs/testy.md](docs/testy.md): wyniki testów sprzętu i kalibracji pompki.

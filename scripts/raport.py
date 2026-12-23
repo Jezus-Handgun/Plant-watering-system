@@ -1,6 +1,6 @@
 """Raport z bazy SQLite: podsumowanie każdego dnia i lista podlań.
 
-Drukuje dwie tabele Markdown do wklejenia w docs/testy.md. Baza otwierana tylko do odczytu,
+Drukuje dwie tabele Markdown. Baza otwierana tylko do odczytu,
 więc raport można robić przy działającej usłudze. Uruchomienie na Pi (z katalogu projektu):
     ~/.local/bin/uv run python -m scripts.raport
 """
