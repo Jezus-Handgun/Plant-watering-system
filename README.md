@@ -14,7 +14,8 @@ Repozytorium zawiera oprogramowanie do projektu dyplomowego (praca inżynierska)
 ## Opis systemu
 
 System działa na Raspberry Pi 4. Co minutę sprawdza, czy gleba jest sucha. Jeśli tak, włącza
-pompkę na ustawiony czas (domyślnie 1 s) i ją wyłącza. Aplikacja webowa pokazuje aktualny stan
+pompkę na ustawiony czas (domyślnie 1 s), o ile minął minimalny odstęp od ostatniego podlania
+i nie wyczerpano limitu tygodniowego. Aplikacja webowa pokazuje aktualny stan
 gleby, historię pomiarów i podlań z ostatnich 7 dni. Z panelu można też podlać roślinę ręcznie,
 zatrzymać pompkę i zmienić ustawienia automatu.
 
@@ -121,6 +122,7 @@ uv sync
 ### Na komputerze, bez Raspberry Pi
 
 Tryb symulacji zastępuje piny GPIO atrapami. Pompka i sonda są wtedy udawane.
+Sonda pokazuje stale MOKRO, więc automat nie podlewa. Podlewanie ręczne z panelu działa.
 
 Windows (PowerShell):
 
@@ -179,8 +181,8 @@ Dzięki temu start nie potrzebuje internetu. Po awarii usługa uruchamia się po
 | POST | `/api/water` | ręczne podlanie, JSON `{"sekundy": 1–10}` |
 | POST | `/api/stop` | natychmiastowe zatrzymanie pompki |
 | GET | `/api/settings` | ustawienia automatu |
-| PUT | `/api/settings` | zmiana ustawień automatu (JSON z wybranymi ustawieniami) |
-| GET | `/api/history/pomiary`, `/api/history/podlania` | historia pomiarów i podlań, paginacja parametrami `limit` i `przed_id` |
+| PUT | `/api/settings` | zmiana ustawień automatu, JSON z wybranymi polami: `automat_wlaczony`, `czas_podlewania_s`, `przerwa_h`, `limit_tygodniowy` |
+| GET | `/api/history/pomiary`, `/api/history/podlania` | historia pomiarów i podlań, paginacja parametrami `limit` (1–500, domyślnie 50) i `przed_id` |
 
 ## Zabezpieczenia
 
@@ -191,8 +193,13 @@ Dzięki temu start nie potrzebuje internetu. Po awarii usługa uruchamia się po
   licznik jest w bazie, więc restart go nie zeruje,
 - po starcie aplikacji automat najpierw odczekuje minimalny odstęp, więc częste restarty nie powodują
   wielokrotnego podlewania,
-- odłączona sonda czyta się jako MOKRO, więc awaria sondy nie włącza pompki,
+- odłączenie przewodu DO sondy daje odczyt MOKRO, więc nie powoduje podlewania,
+- gdy sonda stale pokazuje SUCHO (np. po wyjęciu z gleby), liczbę podlań ograniczają tylko
+  minimalny odstęp i limit tygodniowy,
 - przy starcie Pi i po zamknięciu programu przekaźnik jest wyłączony (pompka nie rusza sama).
+
+Panel nie ma logowania. Każdy w tej samej sieci może podlać roślinę lub zmienić ustawienia,
+dlatego system powinien działać tylko w zaufanej sieci lokalnej.
 
 ## Testy
 

@@ -10,7 +10,7 @@ PIN_SONDY = 17
 class Sonda:
     def __init__(self, pin: int = PIN_SONDY, liczba_odczytow: int = 5, odstep_s: float = 0.1):
         # DO: 1 = sucho, 0 = mokro (sprawdzone testem). Pull-down: odłączony przewód DO
-        # czyta się jako MOKRO, więc awaria sondy nie powoduje podlewania.
+        # czyta się jako MOKRO. Gdy sonda stale pokazuje SUCHO, chronią tylko odstęp i limit.
         self._wejscie = DigitalInputDevice(pin, pull_up=False)
         self.liczba_odczytow = liczba_odczytow
         self.odstep_s = odstep_s

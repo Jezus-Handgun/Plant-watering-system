@@ -106,7 +106,7 @@ class Baza:
     def _zamknij_przerwane_podlania(self) -> None:
         """Przy starcie: podlanie bez czasu pracy przerwał zanik zasilania lub awaria procesu
         (zwykłe zamknięcie kończy je w finally). Bez tego panel pokazywałby „w trakcie” na zawsze.
-        Przekaźnik po starcie jest wyłączony, więc pompka na pewno nie pracuje."""
+        Przekaźnik jest wyłączany zaraz potem, przy tworzeniu obiektu Pompka."""
         with self._polaczenie() as db:
             db.execute(
                 "UPDATE podlania SET czas_pracy_s = 0, blad = 'przerwane (restart)' "

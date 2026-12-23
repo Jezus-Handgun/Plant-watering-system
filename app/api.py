@@ -87,6 +87,6 @@ def history(rodzaj):
         przed = int(przed) if przed is not None else None
     except ValueError:
         return blad("limit i przed_id muszą być liczbami całkowitymi")
-    if not 1 <= limit <= 500 or (przed is not None and przed < 1):
+    if not 1 <= limit <= 500 or (przed is not None and not 1 <= przed < 2**63):
         return blad("limit: 1–500, przed_id: ≥ 1")
     return current_app.extensions["baza"].historia(rodzaj, limit, przed)

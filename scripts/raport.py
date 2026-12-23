@@ -2,7 +2,7 @@
 
 Drukuje dwie tabele Markdown. Baza otwierana tylko do odczytu,
 więc raport można robić przy działającej usłudze. Uruchomienie na Pi (z katalogu projektu):
-    ~/.local/bin/uv run python -m scripts.raport
+    uv run python -m scripts.raport
 """
 
 import sqlite3
@@ -32,7 +32,7 @@ FROM podlania GROUP BY dzien
 # (pierwszy pomiar „mokro” po podlaniu) — tego nie widać w podsumowaniu dziennym.
 ZAPYTANIE_LISTA_PODLAN = """
 SELECT datetime(p.czas, 'unixepoch', 'localtime') AS czas, p.zrodlo,
-       COALESCE(p.czas_pracy_s, 0) AS czas_pompy,
+       round(COALESCE(p.czas_pracy_s, 0), 1) AS czas_pompy,
        round((p.czas - LAG(p.czas) OVER (ORDER BY p.czas)) / 3600.0, 1) AS odstep_h,
        round(((SELECT MIN(m.czas) FROM pomiary m WHERE m.czas > p.czas AND m.sucho = 0)
              - p.czas) / 60) AS do_mokro_min,

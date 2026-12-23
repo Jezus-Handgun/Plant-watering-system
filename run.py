@@ -34,7 +34,7 @@ def main() -> None:
     try:
         # waitress: serwer produkcyjny w czystym Pythonie — jeden proces (GPIO może mieć
         # tylko jednego właściciela), żądania obsługiwane wątkami. Na SIGTERM kończy się
-        # normalnie (łapie SystemExit), więc finally poniżej zawsze wyłączy pompkę.
+        # normalnie (łapie SystemExit), więc finally poniżej wyłączy pompkę.
         serve(app, host="0.0.0.0", port=5000, threads=4)
     finally:
         app.extensions["sterownik"].zamknij()

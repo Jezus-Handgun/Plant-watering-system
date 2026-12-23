@@ -20,7 +20,7 @@ def symuluj_odczyty(monkeypatch, odczyty):
 
 
 def test_odlaczona_sonda_czyta_mokro(sonda):
-    # Pull-down: brak sygnału = MOKRO = brak podlewania.
+    # Pull-down: odłączony przewód DO = MOKRO = brak podlewania.
     assert sonda.odczyt_surowy() is False
     assert sonda.jest_sucho() is False
 
