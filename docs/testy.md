@@ -125,8 +125,10 @@ Pompkę włączano przyciskiem „Podlej” w panelu (`POST /api/water`, działa
 - **Powtarzalność dobra:** rozrzut w serii do 5 ml (największy przy 3 s: 80–85 ml), czyli kilka procent — częściowo to dokładność wagi (1 g).
 - Ilość wody na jedno podlanie dla ustawień panelu: 1 s ≈ 26 ml, 2 s ≈ 54 ml, 3 s ≈ 83 ml, 5 s ≈ 140 ml, 10 s (limit) ≈ 283 ml. Przy domyślnych 3 s i limicie 5 podlań na dobę automat poda maks. ok. 420 ml na dobę. Od 2026-12-05 limit jest tygodniowy (decyzja 45): przy 3 s i domyślnym limicie 3 podlań na tydzień — maks. ok. 250 ml na tydzień.
 
+## Pełna ścieżka z rośliną (potwierdzone 2026-12-23)
+
+- Cały system działa z rośliną w doniczce: gdy sonda pokazuje SUCHO, automat sam włącza pompkę i podlewa.
+
 ## Do zrobienia
 
-- Pełna ścieżka z pompką: sucho → automat podlewa → woda w doniczce (przekaźnik w tej ścieżce sprawdzony 2026-11-12).
-- Test długoterminowy (min. 7 dni, po etapie 2) — raport `scripts.raport`.
 - Próba generalna na laptopie z obrony (wybrana sieć).

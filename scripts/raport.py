@@ -1,4 +1,4 @@
-"""Raport z testów długoterminowych: podsumowanie każdego dnia i lista podlań z bazy SQLite.
+"""Raport z bazy SQLite: podsumowanie każdego dnia i lista podlań.
 
 Drukuje dwie tabele Markdown do wklejenia w docs/testy.md. Baza otwierana tylko do odczytu,
 więc raport można robić przy działającej usłudze. Uruchomienie na Pi (z katalogu projektu):
